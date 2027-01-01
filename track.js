@@ -2,7 +2,7 @@
 // A geometria de uma pista: linha central, pontes, saltos, atalhos, objetos sólidos e o que se mexe.
 // O que fica em cima da pista diz-se com f, a fração da volta (0 a 1), e lane, o desvio do centro.
 // Onde a linha se cruza consigo própria nasce uma ponte: "sobre" diz qual das passagens vai por cima.
-const ESCORREGA = { molho: true, tinta: true, cafe: true, agua: true, lama: true, oleo: true, gosma: true, lava: true };
+const ESCORREGA = { molho: true, tinta: true, gelo: true, cha: true, cafe: true, agua: true, lama: true, oleo: true, gosma: true, lava: true };
 
 // Cada circuito tem 5 pistas e os pontos somam-se. Para juntar uma pista, cria a definição
 // dela em pistas.js e põe-na no campo "def"; as que ainda não têm "def" aparecem como "Em breve".
