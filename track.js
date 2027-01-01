@@ -60,12 +60,18 @@ function buildTrack(def) {
     T.bridges.push({ s: up ? s2 : s1, under: up ? s1 : s2, x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, flat: def.half * (1 + cs) / sn + 30, sub: 400, alt: 122 });
   }
   // colinas: a pista sobe a uma altura grande sem passar por cima de outra
-  for (const c of def.colinas || []) { const q = c.f * L, p = pts[Math.floor(mod(q, L) / step) % N]; T.bridges.push({ s: q, under: null, x: p.x, y: p.y, flat: c.flat, sub: c.sub || 520, alt: c.alt, colina: true }); }
+  // andar: um andar de cima inteiro; os cruzamentos que lá calham passam a fazer parte dele. arco: ponte curva, aberta por baixo
+  T.cruz = T.bridges.map(b => ({ x: b.x, y: b.y, s: b.s, under: b.under }));
+  for (const c of def.colinas || []) {
+    const q = c.f * L, p = pts[Math.floor(mod(q, L) / step) % N], b = { s: q, under: null, x: p.x, y: p.y, flat: c.flat, sub: c.sub || 520, alt: c.alt, colina: true, escada: !!c.escada, arco: !!c.arco, cruz: [] };
+    if (c.andar) T.bridges = T.bridges.filter(o => { const d = mod(o.s - q + L / 2, L) - L / 2; if (o.colina || Math.abs(d) > c.flat) return true; b.cruz.push({ x: o.x, y: o.y, s: q + d, under: o.under }); return false; });
+    b.cruz.sort((m, n) => m.s - n.s); T.bridges.push(b);
+  }
   T.elev = prog => { let h = 0; for (const b of T.bridges) { let d = Math.abs(mod(prog - b.s + L / 2, L) - L / 2) - b.flat; if (d < 0) d = 0; if (d < b.sub) { const k = 1 - d / b.sub; h = Math.max(h, b.alt * k * k * (3 - 2 * k)); } } return h; };
   pts.forEach((p, i) => { p.e = T.elev(i * step); });
   // pilares dos dois lados da ponte, fora da pista de baixo
   const pil = [];
-  for (const b of T.bridges) for (let s = b.s - b.flat - b.sub; s < b.s + b.flat + b.sub; s += 30) { const e = T.elev(s); if (e < 62) continue; for (const k of [-1, 1]) { const p = T.at(s, k * (def.half - 8)), du = b.under === null ? 1e9 : Math.min(...[-500, -400, -300, -200, -100, 0, 100, 200, 300, 400, 500].map(o => T.project(p.x, p.y, b.under + o, 60, 60).dist)); if (du > def.half + 34 && !pil.some(o => Math.hypot(o.x - p.x, o.y - p.y) < 130)) pil.push({ t: 'pilar', x: p.x, y: p.y, r: 22, alt: e }); } }
+  for (const b of T.bridges) if (!b.escada && !b.arco) for (let s = b.s - b.flat - b.sub; s < b.s + b.flat + b.sub; s += 30) { const e = T.elev(s); if (e < 62) continue; for (const k of [-1, 1]) { const p = T.at(s, k * (def.half - 8)), du = b.under === null ? 1e9 : Math.min(...[-500, -400, -300, -200, -100, 0, 100, 200, 300, 400, 500].map(o => T.project(p.x, p.y, b.under + o, 60, 60).dist)); if (du > def.half + 34 && !pil.some(o => Math.hypot(o.x - p.x, o.y - p.y) < 130)) pil.push({ t: 'pilar', x: p.x, y: p.y, r: 22, alt: e }); } }
   // troços que saem do chão: loop, parede (anda-se de lado) e parafuso (dá uma volta no ar).
   // A física continua plana; aqui diz-se para onde vai cada ponto: c é o centro, t a frente, b o lado e n o "cima" do carro.
   T.zones = (def.zonas || []).map(z => {
@@ -103,6 +109,8 @@ function buildTrack(def) {
   T.springs = def.molas.map(m => ({ ...T.at(m.f * L, m.lane), r: 42 }));
   T.pocas = def.pocas.map(p => { const q = T.at(p.f * L, p.lane); return { ...p, x: q.x, y: q.y }; });
   T.movers = def.moveis.map(m => { if (m.orbita) return m; const a = T.at(m.f * L, m.de), b = T.at(m.f * L, m.ate); return { ...m, a: [a.x, a.y], b: [b.x, b.y] }; });
+  // degraus: os troços inclinados de uma colina com escada
+  T.escada = prog => T.bridges.some(b => { if (!b.escada) return false; const d = Math.abs(mod(prog - b.s + L / 2, L) - L / 2) - b.flat; return d > 12 && d < b.sub - 12; });
   T.cuts = def.atalhos.map(c => {
     const len = Math.hypot(c.b[0] - c.a[0], c.b[1] - c.a[1]), ux = (c.b[0] - c.a[0]) / len, uy = (c.b[1] - c.a[1]) / len;
     const sIn = near(c.a); let sOut = near(c.b); if (sOut < sIn) sOut += L;

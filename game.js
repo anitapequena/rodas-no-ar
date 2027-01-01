@@ -57,11 +57,12 @@ function respawn(c) {
 function rank() { return [...race.cars].sort((a, b) => (a.end || 1e9) - (b.end || 1e9) || b.prog - a.prog); }
 
 // Os presentes atuam logo que se apanham. Quem vai atrás recebe coisas melhores e nunca sai um que não servisse de nada.
-const SORTE = { // pesos do 1.º ao 4.º lugar
-  pimenta: [1, 3, 4, 6], bolha: [4, 2, 1, 1], azeite: [5, 3, 1, 0], fermento: [1, 2, 3, 4], ervilhas: [0, 4, 4, 2],
-  mola: [3, 3, 3, 2], iman: [0, 3, 3, 3], despertador: [1, 2, 3, 4], pocao: [0, 2, 3, 3], troca: [0, 1, 2, 2],
-  gasosa: [2, 3, 4, 4], nuvem: [0, 3, 3, 3], fantasma: [2, 2, 3, 3], berlindes: [4, 3, 2, 1], buzina: [3, 3, 2, 1], duplo: [0, 1, 2, 3],
+const SORTE = { // pesos do 1.º ao 4.º lugar; quem vai em primeiro só recebe defesas e armadilhas, nunca o foguete nem turbos
+  pimenta: [0, 3, 5, 7], bolha: [5, 2, 1, 1], azeite: [5, 2, 1, 0], fermento: [1, 2, 3, 4], ervilhas: [0, 4, 4, 2],
+  mola: [2, 3, 4, 4], iman: [0, 4, 4, 4], despertador: [0, 2, 3, 4], pocao: [0, 2, 3, 3], troca: [0, 1, 2, 2],
+  gasosa: [0, 4, 5, 5], nuvem: [0, 3, 3, 3], fantasma: [3, 2, 2, 2], berlindes: [5, 2, 1, 1], buzina: [3, 2, 2, 1], duplo: [0, 1, 2, 3],
 };
+const RECUPERA = ['pimenta', 'gasosa', 'iman', 'mola', 'fermento', 'duplo']; // saem mais quanto mais longe se vai do primeiro
 function givePower(c) {
   const order = rank(), pos = order.indexOf(c), front = order[pos - 1], gap = front ? front.prog - c.prog : 1e9, behind = order[pos + 1], w = {};
   for (const k in SORTE) w[k] = SORTE[k][pos];
@@ -69,6 +70,7 @@ function givePower(c) {
   if (front && front.end) w.ervilhas = w.iman = w.pocao = w.nuvem = 0; if (!behind || c.prog - behind.prog > 1400) w.azeite *= .3;
   if (!c.me) { w.troca = 0; w.despertador *= save.nivel === 'facil' ? 0 : .4; w.pocao *= save.nivel === 'facil' ? .2 : .6; w.pimenta *= .6; w.nuvem *= save.nivel === 'facil' ? .2 : .6; w.duplo *= .5; }
   if (!race.cars.some(o => o !== c && !o.end && alive(o) && Math.hypot(o.x - c.x, o.y - c.y) < 300)) w.buzina = 0;
+  if (pos) { const longe = 1 + clamp((order[0].prog - c.prog) / 1200, 0, 1.5); for (const k of RECUPERA) w[k] *= longe; }
   if (c.last) w[c.last] *= .25;
   let n = Math.random() * Object.values(w).reduce((a, b) => a + b), k = 'bolha'; for (const q in w) if ((n -= w[q]) < 0) { k = q; break; }
   applyPower(c, k);
@@ -266,7 +268,9 @@ function stepCar(c, dt) {
     if (o.x2 !== undefined) { const ex = o.x2 - o.x, ey = o.y2 - o.y, t = clamp(((c.x - o.x) * ex + (c.y - o.y) * ey) / (ex * ex + ey * ey), 0, 1); px += ex * t; py += ey * t; }
     if (Math.abs(px - c.x) < 240 && Math.abs(py - c.y) < 240) wall(px, py, o.r, 0, 0, !/mesa|cozinha/.test(T.def.tema) || /azeitona|tomate|pao/.test(o.t) ? 'choque' : 'loica');
   }
-  if (c.rocket <= 0 && c.ghost <= 0) for (const m of race.movers) wall(m.x, m.y, m.r, m.vx, m.vy, 'choque', Math.min(m.r * .9, 30)); // num salto passa-se por cima
+  // entre paredes não há para onde fugir: quem ficar entalado por um obstáculo passa por ele
+  if (T.def.paredes && c.stuck > .2) c.passa = 1.2; else if (c.passa > 0) c.passa -= dt;
+  if (c.rocket <= 0 && c.ghost <= 0 && !(c.passa > 0)) for (const m of race.movers) wall(m.x, m.y, m.r, m.vx, m.vy, 'choque', Math.min(m.r * .9, 30)); // num salto passa-se por cima
 
   // fora da mesa?
   const d = T.def, q = 120;
