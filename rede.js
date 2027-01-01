@@ -2,43 +2,45 @@
 // Liga dois aparelhos diretamente um ao outro (WebRTC). O jogo nunca passa por um servidor: o serviço público do PeerJS
 // só serve para os aparelhos se encontrarem pelo código da sala. Só aceita ligações dentro da mesma rede.
 const Rede = (() => {
-  const cfg = { servidor: 'wss://0.peerjs.com/peerjs', chave: 'peerjs', prefixo: 'rodas-no-ar-', gelo: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] };
+  const cfg = { servidor: {}, prefixo: 'rodas-no-ar-', gelo: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] };
   const acaso = () => Array.from(crypto.getRandomValues(new Uint32Array(3)), n => n.toString(36)).join('');
-  const espera = ms => new Promise(ok => setTimeout(ok, ms));
+  const espera = ms => new Promise(ok => setTimeout(ok, ms)), limite = (ms, erro) => espera(ms).then(() => { throw new Error(erro); });
 
-  // posto de encontro: entrega mensagens a quem tiver um certo nome. Se a ligação cair, volta a ligar com o mesmo nome
-  function posto(nome, recebe) {
-    const senha = acaso(); let ws = null, bate = 0, fechado = false, aberto = false, tentativas = 0, ok, no; const pronto = new Promise((a, b) => { ok = a; no = b; });
-    const liga = () => {
-      if (fechado) return; ws = new WebSocket(`${cfg.servidor}?key=${cfg.chave}&id=${nome}&token=${senha}&version=1.5.5`); const este = ws;
-      ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; } if (m.type === 'OPEN') { aberto = true; tentativas = 0; ok(); } else if (m.type === 'ID-TAKEN') { if (!aberto) { fechado = true; no(new Error('ocupado')); } } else if (m.type === 'ERROR' || m.type === 'INVALID-KEY') { if (!aberto) { fechado = true; no(new Error('servico')); } } else recebe(m); };
-      ws.onclose = () => { clearInterval(bate); if (fechado || este !== ws) return; if (++tentativas > (aberto ? 40 : 3)) { no(new Error('servico')); return; } setTimeout(liga, Math.min(5000, 600 * tentativas)); };
-      bate = setInterval(() => { if (ws.readyState === 1) ws.send('{"type":"HEARTBEAT"}'); }, 5000);
-    };
-    liga(); const volta = () => { if (!document.hidden && !fechado && ws.readyState > 1) { tentativas = 0; liga(); } }; document.addEventListener('visibilitychange', volta);
-    return { pronto, manda: (dst, type, payload) => { if (ws.readyState === 1) ws.send(JSON.stringify({ type, dst, payload })); }, fecha: () => { fechado = true; clearInterval(bate); document.removeEventListener('visibilitychange', volta); no(new Error('fechado')); try { ws.close(); } catch {} } };
+  // posto de encontro: o programa oficial do PeerJS (lib/peerjs.js). Se a ligação ao serviço cair, volta a ligar com o mesmo nome
+  function posto(nome) {
+    const p = new Peer(nome, { debug: 0, config: { iceServers: cfg.gelo }, ...cfg.servidor }); let fechado = false, aberto = false, falhas = 0;
+    const liga = () => { if (!fechado && !p.destroyed && p.disconnected) try { p.reconnect(); } catch {} }, volta = () => { if (!document.hidden) { falhas = 0; liga(); } };
+    const pronto = new Promise((ok, no) => { p.on('open', () => { aberto = true; falhas = 0; ok(); }); p.on('error', e => { if (!aberto) no(new Error(e.type === 'unavailable-id' ? 'ocupado' : 'servico')); }); setTimeout(() => no(new Error('servico')), 12000); }); pronto.catch(() => {});
+    p.on('disconnected', () => { if (aberto && !fechado && ++falhas < 40) setTimeout(liga, Math.min(5000, 600 * falhas)); }); document.addEventListener('visibilitychange', volta);
+    // larga só o serviço: as conversas já abertas entre os aparelhos continuam
+    return { p, pronto, fecha: () => { fechado = true; document.removeEventListener('visibilitychange', volta); try { aberto ? p.disconnect() : p.destroy(); } catch {} } };
   }
 
   /* ---- a mesma rede ---- */
-  const caminhos = sdp => (sdp || '').split(/\r?\n/).filter(l => l.startsWith('a=candidate:')).map(l => { const p = l.split(' '); return { l, ip: p[4].toLowerCase(), t: p[p.indexOf('typ') + 1] }; });
+  const caminhos = sdp => (sdp || '').split(/\r?\n/).filter(l => /^(a=)?candidate:/.test(l)).map(l => { const p = l.split(' '); return { l, ip: p[4].toLowerCase(), t: p[p.indexOf('typ') + 1] }; });
   const v6 = ip => ip.includes(':'), casa6 = ip => { const [a, b] = ip.split('::'), x = a ? a.split(':') : [], y = b ? b.split(':') : []; if (b !== undefined) while (x.length + y.length < 8) x.push('0'); return [...x, ...y].slice(0, 4).map(h => parseInt(h || '0', 16)).join(':'); };
   const publicos = sdp => caminhos(sdp).filter(c => c.t === 'srflx').map(c => c.ip);
   const igual = (ip, meus) => meus.some(m => v6(m) === v6(ip) && (v6(ip) ? casa6(m) === casa6(ip) : m === ip));
   const local = ip => ip.endsWith('.local') || /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|127\.)/.test(ip) || /^(fe[89ab]|f[cd])/.test(ip);
-  // tira da proposta do outro os caminhos que passam pela internet: só ficam os de dentro de casa
-  const soCasa = (sdp, meus) => { const fora = new Set(caminhos(sdp).filter(c => c.t === 'relay' || !(c.t === 'host' && local(c.ip)) && !igual(c.ip, meus)).map(c => c.l)); return sdp.split(/\r?\n/).filter(l => !fora.has(l)).join('\r\n'); };
+  // só servem os caminhos de dentro de casa: os que passam pela internet não entram
+  const deCasa = (c, meus) => c.t !== 'relay' && (c.t === 'host' && local(c.ip) || igual(c.ip, meus));
   const outraRede = (sdp, meus) => { const seus = publicos(sdp).filter(ip => meus.some(m => v6(m) === v6(ip))); return seus.length > 0 && !seus.some(ip => igual(ip, meus)); };
 
   const junta = async pc => { if (pc.iceGatheringState !== 'complete') await Promise.race([new Promise(ok => pc.addEventListener('icegatheringstatechange', () => pc.iceGatheringState === 'complete' && ok())), espera(2500)]); return pc.localDescription.sdp; };
   async function meusPublicos() { const pc = new RTCPeerConnection({ iceServers: cfg.gelo }); try { pc.createDataChannel('x'); await pc.setLocalDescription(await pc.createOffer()); return publicos(await junta(pc)); } finally { pc.close(); } }
 
+  // põe o filtro na ligação antes de chegar o primeiro caminho do outro; fora() é chamado se ele estiver noutra rede
+  function vigia(pc, meus, fora) {
+    const junta1 = pc.addIceCandidate.bind(pc), seus = []; let certo = false;
+    pc.addIceCandidate = async k => { const c = caminhos(k && k.candidate)[0]; if (!c) return; const eu = await meus; if (c.t === 'srflx') { seus.push(k.candidate); certo = certo || igual(c.ip, eu); if (!certo && fora && outraRede(seus.join('\n'), eu)) fora(); } if (deCasa(c, eu) && pc.signalingState !== 'closed') return junta1(k); };
+  }
+
   // dois canais: um certo e por ordem, para o que acontece; outro rápido, para as posições, onde perder uma não faz mal
-  function conversa(pc, certo, rapido) {
-    const c = { aberta: false, recebe: null, caiu: null, fila: [], manda: m => { if (certo.readyState === 'open') certo.send(JSON.stringify(m)); }, rapida: m => { if (rapido.readyState === 'open' && rapido.bufferedAmount < 20000) rapido.send(JSON.stringify(m)); }, fecha: () => { c.caiu = null; fim(); } };
-    let morta = false; const fim = () => { if (morta) return; morta = true; c.aberta = false; try { pc.close(); } catch {} if (c.caiu) c.caiu(); };
-    const le = e => { let m; try { m = JSON.parse(e.data); } catch { return; } if (c.recebe) c.recebe(m); else c.fila.push(m); }; certo.onmessage = rapido.onmessage = le;
-    certo.onclose = fim; pc.addEventListener('connectionstatechange', () => { if (pc.connectionState === 'failed' || pc.connectionState === 'closed') fim(); });
-    c.pronta = new Promise((ok, no) => { const v = () => { if (certo.readyState === 'open' && rapido.readyState === 'open') { c.aberta = true; ok(c); } }; certo.onopen = rapido.onopen = v; v(); setTimeout(() => { if (!c.aberta) { fim(); no(new Error('ligacao')); } }, 12000); });
+  function conversa(con) {
+    const c = { aberta: false, recebe: null, caiu: null, fila: [], manda: m => { if (!morta && con.open) con.send(m); }, rapida: m => { if (rapido && rapido.readyState === 'open' && rapido.bufferedAmount < 20000) rapido.send(JSON.stringify(m)); }, fecha: () => { c.caiu = null; fim(); } };
+    let morta = false, rapido = null; const fim = () => { if (morta) return; morta = true; c.aberta = false; try { con.close(); } catch {} if (c.caiu) c.caiu(); };
+    const le = m => { if (c.recebe) c.recebe(m); else c.fila.push(m); }; con.on('data', le); con.on('close', fim); con.on('error', () => {});
+    c.pronta = Promise.race([new Promise((ok, no) => { con.on('close', () => no(new Error('ligacao'))); con.on('open', () => { rapido = con.peerConnection.createDataChannel('rapido', { negotiated: true, id: 100, ordered: false, maxRetransmits: 0 }); rapido.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; } le(m); }; c.aberta = true; ok(c); }); }), limite(14000, 'ligacao')]); c.pronta.catch(() => { if (!c.aberta) fim(); });
     c.ouve = (f, g) => { c.recebe = f; c.caiu = g; if (morta) g(); else for (const m of c.fila.splice(0)) f(m); }; return c;
   }
 
@@ -46,27 +48,24 @@ const Rede = (() => {
   async function criar(aceita, chega) {
     const meus = meusPublicos().catch(() => []);
     for (let n = 0; n < 4; n++) {
-      const codigo = String(10000 + crypto.getRandomValues(new Uint32Array(1))[0] % 90000); let p = null;
-      const ofer = async m => { if (m.type !== 'OFFER' || !m.payload) return; const nega = erro => p.manda(m.src, 'ANSWER', { erro }); let pc = null;
-        try {
-          if (m.payload.versao !== VERSION) return nega('versao'); if (!aceita()) return nega('cheia'); const eu = await meus; if (outraRede(m.payload.sdp, eu)) return nega('rede');
-          pc = new RTCPeerConnection({ iceServers: cfg.gelo }); const canais = {}, todos = new Promise(ok => { pc.ondatachannel = e => { canais[e.channel.label] = e.channel; if (canais.certo && canais.rapido) ok(); }; });
-          await pc.setRemoteDescription({ type: 'offer', sdp: soCasa(m.payload.sdp, eu) }); await pc.setLocalDescription(await pc.createAnswer()); p.manda(m.src, 'ANSWER', { sdp: await junta(pc) });
-          await Promise.race([todos, espera(12000).then(() => { throw new Error('ligacao'); })]); chega(await conversa(pc, canais.certo, canais.rapido).pronta);
-        } catch { if (pc) pc.close(); } };
-      p = posto(cfg.prefixo + codigo, ofer); try { await p.pronto; return { codigo, fecha: p.fecha }; } catch (e) { p.fecha(); if (e.message !== 'ocupado') throw e; }
+      const codigo = String(10000 + crypto.getRandomValues(new Uint32Array(1))[0] % 90000), p = posto(cfg.prefixo + codigo);
+      p.p.on('connection', con => { vigia(con.peerConnection, meus); const c = conversa(con);
+        c.pronta.then(() => { const erro = (con.metadata || {}).versao !== VERSION ? 'versao' : !aceita() ? 'cheia' : ''; c.manda({ erro }); if (erro) setTimeout(c.fecha, 1500); else chega(c); }, () => {}); });
+      try { await p.pronto; return { codigo, fecha: p.fecha }; } catch (e) { p.fecha(); if (e.message !== 'ocupado') throw e; }
     }
     throw new Error('servico');
   }
   async function entrar(codigo) {
-    const pc = new RTCPeerConnection({ iceServers: cfg.gelo }), c = conversa(pc, pc.createDataChannel('certo'), pc.createDataChannel('rapido', { ordered: false, maxRetransmits: 0 })); c.pronta.catch(() => {}); let p = null;
+    const meus = meusPublicos().catch(() => []), p = posto(cfg.prefixo + 'j' + acaso()); let c = null;
     try {
-      await pc.setLocalDescription(await pc.createOffer()); const sdp = await junta(pc), meus = publicos(sdp); let ok, no; const resposta = new Promise((a, b) => { ok = a; no = b; });
-      p = posto(cfg.prefixo + 'j' + acaso(), m => { if (m.type === 'ANSWER' && m.payload) m.payload.erro ? no(new Error(m.payload.erro)) : ok(m.payload.sdp); else if (m.type === 'EXPIRE') no(new Error('sala')); });
-      await p.pronto; p.manda(cfg.prefixo + codigo, 'OFFER', { sdp, versao: VERSION });
-      const r = await Promise.race([resposta, espera(11000).then(() => { throw new Error('sala'); })]); if (outraRede(r, meus)) throw new Error('rede');
-      await pc.setRemoteDescription({ type: 'answer', sdp: soCasa(r, meus) }); return await c.pronta;
-    } catch (e) { c.fecha(); throw e; } finally { if (p) p.fecha(); }
+      await p.pronto; await meus; let falha; const erro = new Promise((_, no) => { falha = e => no(new Error(e)); }); erro.catch(() => {});
+      p.p.on('error', e => { if (e.type === 'peer-unavailable') falha('sala'); });
+      const con = p.p.connect(cfg.prefixo + codigo, { reliable: true, serialization: 'json', metadata: { versao: VERSION } }); if (!con) throw new Error('servico');
+      vigia(con.peerConnection, meus, () => falha('rede')); c = conversa(con); await Promise.race([c.pronta, erro]);
+      // a primeira resposta do mestre diz se há lugar
+      const r = await Promise.race([new Promise((ok, no) => c.ouve(ok, () => no(new Error('ligacao')))), limite(5000, 'ligacao')]); if (r.erro) throw new Error(r.erro);
+      c.recebe = c.caiu = null; return c;
+    } catch (e) { if (c) c.fecha(); throw e; } finally { p.fecha(); }
   }
-  return { cfg, criar, entrar, _: { soCasa, outraRede, caminhos } };
+  return { cfg, criar, entrar, _: { deCasa, outraRede, caminhos } };
 })();

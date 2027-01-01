@@ -1,7 +1,7 @@
 importScripts('version.js');
 const PREFIX = 'rodas-no-ar-';
 const CACHE = PREFIX + VERSION;
-const FILES = ['./', 'index.html', 'version.js', 'audio.js', 'dados.js', 'turma.js', 'carros.js', 'track.js', 'niveis.js', 'pistas.js', 'mundos.js', 'pecas.js', 'mundos-pecas.js', 'escola-pecas.js', 'assombrado.js', 'cena.js', 'rede.js', 'multi.js', 'game.js',
+const FILES = ['./', 'index.html', 'version.js', 'audio.js', 'dados.js', 'turma.js', 'carros.js', 'track.js', 'niveis.js', 'pistas.js', 'mundos.js', 'pecas.js', 'mundos-pecas.js', 'escola-pecas.js', 'assombrado.js', 'cena.js', 'lib/peerjs.js', 'rede.js', 'multi.js', 'game.js',
   'lib/three.js', 'lib/rubik-latin-wght-normal.woff2', 'lib/rubik-latin-wght-italic.woff2',
   ...['splash', 'splash-deitado', 'mesa', 'quarto', 'sala', 'recreio', 'biblioteca', 'ginasio', 'artes', 'escritorio', 'banho', 'cozinha', 'relva', 'horta', 'parque', 'areia', 'piscina', 'terminal', 'bagagem', 'placa', 'noite', 'nuvens', 'cemiterio', 'assombrado', 'castelo', 'backrooms', 'aboboral', 'laboratorio', 'lua', 'marte', 'asteroides', 'estacao', 'aneis'].map(n => 'img/' + n + '.jpg'),
   ...['corrida', 'quarto', 'ondas', 'feira', 'voo', 'susto', 'orbita', 'assombro', 'valsa', 'recreio', 'menu', 'motor', 'derrapa', 'choque', 'loica', 'foguete', 'mola', 'iman', 'despertador', 'encolhe', 'troca', 'gasosa', 'nuvem', 'fantasma', 'berlindes', 'buzina', 'duplo', 'bolha', 'azeite', 'fermento', 'ervilhas', 'piao', 'queda', 'salto', 'aterra', 'clique', 'apanha', 'volta', 'conta', 'ja', 'vitoria', 'fim'].map(n => 'som/' + n + '.mp3'),
