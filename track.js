@@ -75,7 +75,7 @@ const COZINHA = {
   pocas: [{ t: 'molho', f: .24, lane: -40, r: 50 }, { t: 'mel', f: .43, lane: 45, r: 42 }, { t: 'molho', f: .6, lane: 40, r: 50 }, { t: 'mel', f: .05, lane: -45, r: 42 }],
   rampas: [.35, .545, .64, .83, .945], molas: [{ f: .275, lane: 45 }, { f: .7, lane: -45 }], caixas: [.09, .25, .46, .68, .91],
 };
-const ESCORREGA = { molho: true, tinta: true, cafe: true, agua: true, lama: true, oleo: true };
+const ESCORREGA = { molho: true, tinta: true, cafe: true, agua: true, lama: true, oleo: true, gosma: true, lava: true };
 
 // Cada circuito tem 5 pistas e os pontos somam-se. Para juntar uma pista, cria a definição
 // dela (como MESA) e põe-na no campo "def"; as que ainda não têm "def" aparecem como "Em breve".
@@ -136,6 +136,35 @@ function buildTrack(def) {
   // pilares dos dois lados da ponte, fora da pista de baixo
   const pil = [];
   for (const b of T.bridges) for (let s = b.s - b.flat - b.sub; s < b.s + b.flat + b.sub; s += 30) { const e = T.elev(s); if (e < 62) continue; for (const k of [-1, 1]) { const p = T.at(s, k * (def.half - 8)), du = Math.min(...[-500, -400, -300, -200, -100, 0, 100, 200, 300, 400, 500].map(o => T.project(p.x, p.y, b.under + o, 60, 60).dist)); if (du > def.half + 34 && !pil.some(o => Math.hypot(o.x - p.x, o.y - p.y) < 130)) pil.push({ t: 'pilar', x: p.x, y: p.y, r: 22, alt: e }); } }
+  // troços que saem do chão: loop, parede (anda-se de lado) e parafuso (dá uma volta no ar).
+  // A física continua plana; aqui diz-se para onde vai cada ponto: c é o centro, t a frente, b o lado e n o "cima" do carro.
+  T.zones = (def.zonas || []).map(z => {
+    const i0 = Math.round(z.f * L / step), n = Math.round(z.len / step), m = T.at((i0 + n / 2) * step), K = (u, a) => { const k = Math.min(1, u / a, (1 - u) / a); return k * k * (3 - 2 * k); };
+    const S = u => { const a = .2; return (u < a ? u * u / (2 * a) : u < 1 - a ? u - a / 2 : 1 - a - (1 - u) ** 2 / (2 * a)) / (1 - a); }, e = z.e || 1;
+    const cen = u => {
+      const p = T.at(i0 * step + u * n * step), q = { c: [p.x, p.y, 0], r: 0 };
+      if (z.t === 'loop') { const o = S(u) * TAU, R = z.R || 300, k = R * Math.sin(o), w = 120 * e * Math.sin(o); q.c = [p.x + m.tx * k - m.ty * w, p.y + m.ty * k + m.tx * w, R * (1 - Math.cos(o))]; }
+      if (z.t === 'lado') { q.r = e * 1.45 * K(u, .32); q.c[2] = def.half * Math.abs(Math.sin(q.r)); }
+      if (z.t === 'parafuso') { q.r = e * TAU * S(u); q.c[2] = 165 * K(u, .22); }
+      return q;
+    };
+    for (let i = 0; i <= n; i++) {
+      const u = i / n, d = .002, q = cen(u), a = cen(Math.max(0, u - d)).c, b = cen(Math.min(1, u + d)).c, p = pts[(i0 + i) % N], t = [0, 1, 2].map(j => b[j] - a[j]), l = Math.hypot(...t); t.forEach((v, j) => t[j] = v / l);
+      let s = [-p.ty * Math.cos(q.r), p.tx * Math.cos(q.r), Math.sin(q.r)]; const k = s[0] * t[0] + s[1] * t[1] + s[2] * t[2]; s = s.map((v, j) => v - t[j] * k); const h = Math.hypot(...s); s = s.map(v => v / h);
+      // cima = lado x frente, no referencial da mesa (x, y, altura)
+      p.w = { c: q.c, t, b: s, n: [t[1] * s[2] - t[2] * s[1], t[2] * s[0] - t[0] * s[2], t[0] * s[1] - t[1] * s[0]] };
+    }
+    const Q = pts.filter((_, i) => mod(i - i0, N) <= n), xs = Q.map(p => p.x), ys = Q.map(p => p.y), g = def.half + 40;
+    return { ...z, s: i0 * step, len: n * step, i0, n, e, box: [Math.min(...xs) - g, Math.max(...xs) + g, Math.min(...ys) - g, Math.max(...ys) + g], alt: Math.max(...Q.map(p => p.w.c[2])) };
+  });
+  T.zone = prog => T.zones.find(z => mod(prog - z.s, L) < z.len);
+  T.warp = (prog, lane, h) => { // ponto e eixos, ou null se ali a pista está no chão
+    const f = mod(prog, L) / step, i = Math.floor(f) % N, u = f - Math.floor(f), A = pts[i].w, B = pts[(i + 1) % N].w; if (!A || !B) return null;
+    const mix = k => A[k].map((v, j) => v + (B[k][j] - v) * u), c = mix('c'), t = mix('t'), b = mix('b'), n = mix('n'); return { p: c.map((v, j) => v + b[j] * lane + n[j] * h), t, b, n, a: Math.atan2(pts[i].ty, pts[i].tx) };
+  };
+  T.find = (x, y) => { // de um ponto da mesa para o sítio na pista, só dentro destes troços
+    for (const z of T.zones) { if (x < z.box[0] || x > z.box[1] || y < z.box[2] || y > z.box[3]) continue; const m = T.project(x, y, z.s, 0, z.len); if (m.dist < def.half + 40 && m.prog >= z.s && m.prog <= z.s + z.len) return m; } return null;
+  };
   T.solids = [...def.solidos, ...pil];
   T.ramps = def.rampas.map(f => ({ s: f * L, len: 120, alt: 42 }));
   T.springs = def.molas.map(m => ({ ...T.at(m.f * L, m.lane), r: 42 }));

@@ -4,6 +4,7 @@ Corridas de carrinhos em 3D, vistas de cima ou de trás do carro, para jogar no 
 
 - `track.js`: pistas e circuitos. Cada circuito tem 5 pistas; junta-se uma com a sua definição em `CIRCUITOS`. Onde a linha se cruza nasce uma ponte sozinha. O cenário de cada tema está em `TEMAS`, em `cena.js`.
 - `pistas.js`: as pistas do Jardim e do Aeroporto. `pecas.js`: os cenários e objetos delas.
+- `mundos.js` e `mundos-pecas.js`: o mesmo para o Halloween e o Espaço; `zonas` são os loops, as paredes de lado e os parafusos. `turma.js`: personagens novas.
 - `cena.js`: tudo o que se vê em 3D. `game.js`: condução, adversários, poderes e ecrãs. `dados.js`: personagens.
 - `audio.js` e `som/`: música e efeitos, gerados por `ferramentas/som.py`.
 - `sw.js`: modo offline e atualizações.

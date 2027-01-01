@@ -263,11 +263,51 @@ def nova(kind):
     return ev,128
 for kind,bpm,P2 in(('feira',152,{0:21,1:22,2:72,3:25,5:32,6:24,9:0}),('voo',172,{0:73,1:66,2:11,3:48,5:33,6:4,9:0})):
     ev,L=nova(kind); x=render(kind,[(t+k*L,c,n,d,v) for k in(0,1) for t,c,n,d,v in ev]+[(t+2*L,c,n,d,v) for t,c,n,d,v in ev if t<4],bpm,P2,{0:100,1:92,2:84,3:70,5:118,6:92,9:110},{0:54,1:78,2:88,3:96,6:36},.35)
-    sec=60/bpm; save(kind,x[int((L*sec-.25)*SR):int((2*L*sec+.25)*SR)],br='128k',af='highpass=f=35,acompressor=threshold=0.18:ratio=2.6:attack=12:release=160:makeup=2,equalizer=f=3200:t=q:w=1:g=1,alimiter=limit=0.9',mono=False); print(kind,'LOOP',L*sec)
-# ---- presentes da 0.6.0 ----
-d=1.1; t_=tt(d); fz=band(noise(d),2500,11000)*env(d,.03,.35)*(.6+.4*np.sin(2*np.pi*31*t_)); pop=modes(d,[520,780],[38,45],[1,.6]); save('gasosa',fz*1.2+pop*1.4+sum(np.roll(modes(d,[900+300*i],[40],[.25]),int((.15+i*.11)*SR))*(t_>.15+i*.11) for i in range(6)))
-d=1.9; t_=tt(d); save('nuvem',band(noise(d),40,170)*env(d,.04,.45)*5+band(noise(d),1800,8000)*env(d,.5,.5)*.45)
-d=1.3; t_=tt(d); ph=2*np.pi*np.cumsum(430+230*np.sin(2*np.pi*.85*t_)+22*np.sin(2*np.pi*6.5*t_))/SR; save('fantasma',(np.sin(ph)+.3*np.sin(2*ph))*np.minimum(1,t_/.15)*np.clip((d-t_)/.5,0,1)+band(noise(d),500,1500)*.25*env(d,.3,.3))
-d=.9; t_=tt(d); save('berlindes',sum(np.roll(modes(d,[2300+190*(i%3),4100+230*(i%2)],[55,80],[1,.6]),int(a*SR))*(t_>=a)*g for i,(a,g) in enumerate([(0,1),(.09,.8),(.15,.9),(.27,.7),(.35,.8),(.46,.5),(.53,.4)])))
-d=.95; t_=tt(d); gate=((t_<.2)|((t_>.28)&(t_<.8))).astype(float); gate=np.convolve(gate,np.ones(700)/700,'same'); save('buzina',band(sum(np.sign(np.sin(2*np.pi*f*t_*(1+.004*np.sin(2*np.pi*24*t_)))) for f in (262,330)),200,2600)*gate)
-d=1.0; t_=tt(d); save('duplo',sum(np.roll(modes(d,[f,2*f,3*f],[6,9,14],[1,.4,.2]),int(i*.085*SR))*(t_>=i*.085) for i,f in enumerate([784,988,1175,1568,1175,1568])))
+    sec=60/bpm; save(kind,x[int((L*sec-.25)*SR):int((2*L*sec+.25)*SR)],br='128k',af='highpass=f=35,acompressor=threshold=0.18:ratio=2.6:attack=12:release=160:makeup=2,equalizer=f=3200:t=q:w=1:g=1,alimiter=limit=0.9'+(',volume=-3dB' if kind=='orbita' else ''),mono=False); print(kind,'LOOP',L*sec)
+# ---- "susto" (celesta, cravo e pizicato, lá menor) e "orbita" (sintetizadores, mi menor) ----
+AC.update({'E7':(4,[0,4,10]),'Em':(4,[0,3,7]),'D':(2,[0,4,7])})
+S1=frase('A4:.5 C5:.5 E5:.5 A5:.5 G#5:1 E5:1 F5:.5 E5:.5 D#5:.5 E5:.5 C5:1 r:1 D5:.5 F5:.5 A5:.5 D6:.5 C6:1 A5:1 B5:.5 A5:.5 G#5:.5 A5:.5 E5:1 r:1 A4:.5 C5:.5 E5:.5 A5:.5 C6:1 B5:.5 A5:.5 F5:.5 A5:.5 C6:.5 F6:.5 E6:1 C6:1 B5:.5 G#5:.5 E5:.5 D5:.5 C5:.5 B4:.5 G#4:1 A4:.5 E5:.5 A5:1 A4:1 r:1')
+S2=frase('D6:1.5 C6:.5 A5:1 F5:1 E5:1.5 F5:.5 E5:2 B5:1.5 A5:.5 G#5:1 E5:1 A5:1 C6:1 E6:2 F6:1.5 E6:.5 D6:1 A5:1 C6:1.5 B5:.5 A5:2 B5:.5 C6:.5 D6:.5 D#6:.5 E6:1 G#5:1 E5:.5 F5:.5 F#5:.5 G5:.5 G#5:2')
+O1=frase('E5:.75 B5:.75 E6:.5 D6:1 B5:1 C6:.75 B5:.75 G5:.5 E5:2 D5:.75 A5:.75 D6:.5 C6:1 A5:1 B5:.75 A5:.75 F#5:.5 B4:2 E5:.75 B5:.75 E6:.5 F#6:1 G6:1 E6:.75 D6:.75 C6:.5 G5:2 A5:.5 B5:.5 C6:.5 D6:.5 B5:1 G5:1 F#5:.5 A5:.5 D6:1 E6:2')
+O2=frase('G6:2 F#6:1 D6:1 E6:3 B5:1 C6:2 D6:1 E6:1 B5:3 r:1 A5:1.5 B5:.5 C6:1 E6:1 D6:1.5 B5:.5 G5:2 A5:1 C6:1 F#6:1 E6:1 D#6:2 B5:1 F#6:1')
+def nova2(kind):
+    R=random.Random(9); ev=[]; add=lambda t,c,n,d,v:ev.append((t+R.uniform(-.008,.008),c,n,d*.95,v+R.randint(-5,5))); G=kind=='susto'
+    A,B,KA,KB=(S1,S2,'Am F Dm E7 Am F E7 Am','Dm Am E7 Am Dm F E7 E7') if G else (O1,O2,'Em C D Em Em C G D','Em Em C G Am G D B7')
+    for si,(m,ks) in enumerate([(A,KA),(A,KA),(B,KB),(A,KA)]):
+        b0=si*32
+        for t,n,d in m:
+            if G:
+                if si!=2: add(b0+t,0,n,d*.8,104); add(b0+t,2,n+12,.3,62)
+                if si==1: add(b0+t,1,n-12,d*.6,84)
+                if si==2: add(b0+t,3,n,d,98)
+                if si==3: add(b0+t,1,n-12,d*.6,92); add(b0+t,3,n,d*.8,56)
+            else:
+                if si!=2: add(b0+t,0,n,d*.9,100)
+                if si in(1,3): add(b0+t,2,n+12,.4,66)
+                if si==2: add(b0+t,1,n,d,104)
+                if si==3: add(b0+t,1,n-12,d*.9,78)
+        for bar,c in enumerate(ks.split()):
+            r,iv=AC[c]; t=b0+bar*4; root=(r+8)%12+28; v=sorted(57+(r+q-9)%12 for q in iv); D=lambda o,n,x: add(t+o,9,n,.1,x)
+            if G:
+                for o,q in((0,0),(1,7),(2,12),(3,7)): add(t+o,5,root+(q if root+q<46 else q-12),.5,108 if o%2==0 else 92)
+                for o in(.5,1.5,2.5,3.5):
+                    for n in v: add(t+o,6,n,.18,84)
+                for n in v: add(t,4,n-12,3.8,44 if si!=2 else 60)
+                D(0,36,106);D(2,36,98);D(1,37,84);D(3,37,90)
+                for o in(.5,.75,1.5,2.5,2.75,3.5): D(o,76 if o%1==.5 else 77,62)
+                for i in range(8): D(i*.5,42,54)
+                if bar==7: D(2,57,70); [D(2+i*.25,45 if i<4 else 41,80+i*4) for i in range(8)]
+            else:
+                for i in range(8): add(t+i*.5,5,root+(12 if i%2 and root<34 else 0),.4,110 if i%2==0 else 88)
+                for i in range(16): add(t+i*.25,6,v[(0,1,2,1)[i%4]]+(12 if i%8<4 else 24),.2,60 if i%4 else 74)
+                for n in v: add(t,4,n,3.9,58 if si==2 else 46)
+                for o in(0,1,2,3): D(o,36,108)
+                for o in(1,3): D(o,39,92); D(o,38,84)
+                for i in range(8): D(i*.5,46 if i%2 else 42,64 if i%2 else 54)
+                if bar==7: [D(3+i*.25,38,76+i*8) for i in range(4)]
+            if bar==0: D(0,49,86)
+    return ev,128
+AC['B7']=(11,[1,4,10]) if False else (11,[0,4,10])
+for kind,bpm,P2 in(('susto',148,{0:6,1:58,2:8,3:78,4:48,5:32,6:45,9:0}),('orbita',144,{0:81,1:80,2:98,4:89,5:38,6:88,9:0})):
+    ev,L=nova2(kind); x=render(kind,[(t+k*L,c,n,d,v) for k in(0,1) for t,c,n,d,v in ev]+[(t+2*L,c,n,d,v) for t,c,n,d,v in ev if t<4],bpm,P2,{0:96,1:84,2:80,3:88,4:70,5:114,6:84,9:108},{0:54,1:80,2:90,3:70,4:50,6:36},.45)
+    sec=60/bpm; save(kind,x[int((L*sec-.25)*SR):int((2*L*sec+.25)*SR)],br='128k',af='highpass=f=35,acompressor=threshold=0.18:ratio=2.6:attack=12:release=160:makeup=2,equalizer=f=3200:t=q:w=1:g=1,alimiter=limit=0.9'+(',volume=-3dB' if kind=='orbita' else ''),mono=False); print(kind,'LOOP',L*sec)

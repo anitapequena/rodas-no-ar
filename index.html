@@ -58,8 +58,8 @@ h2{font-size:26px;font-weight:900;font-style:italic;letter-spacing:-.02em;line-h
 #escolha{background:linear-gradient(100deg,#141c3a00 45%,#141c3a99)}
 #escolha .cartao{width:min(52%,430px);margin:auto 0 auto auto;padding:16px 18px}
 #btEscVoltar{position:absolute;left:calc(16px + var(--sl));top:calc(14px + var(--st));margin:0}
-#lista{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:10px 0 8px}
-.pessoa{border:3px solid transparent;border-radius:14px;background:#efe8da;padding:2px 0 5px;display:flex;flex-direction:column;align-items:center;font-size:14px;font-weight:700;min-width:0}
+#lista{display:grid;grid-auto-flow:column;grid-auto-columns:78px;gap:6px;margin:10px 0 8px;overflow-x:auto;touch-action:pan-x;padding-bottom:4px;overscroll-behavior:contain}
+.pessoa span{line-height:1.1;text-align:center;min-height:2.2em;display:flex;align-items:center}.pessoa{border:3px solid transparent;border-radius:14px;background:#efe8da;padding:2px 0 5px;display:flex;flex-direction:column;align-items:center;font-size:14px;font-weight:700;min-width:0}
 .pessoa canvas{width:100%!important;height:auto!important;aspect-ratio:1}
 .pessoa[aria-pressed=true]{border-color:var(--tomate);background:#fff}
 .barras{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;align-items:center;font-size:15px}
@@ -133,7 +133,7 @@ h2{font-size:26px;font-weight:900;font-style:italic;letter-spacing:-.02em;line-h
 .trocado #dicas p:first-child{left:auto;right:4px}.trocado #dicas p:last-child{right:auto;left:0}
 #btPausa{position:absolute;top:calc(10px + var(--st));right:calc(14px + var(--sr));width:48px;height:48px;border:0;border-radius:15px;background:#141c3ad9;display:flex;gap:6px;align-items:center;justify-content:center}
 #btPausa i{width:6px;height:19px;border-radius:3px;background:#fff}
-@media (max-aspect-ratio:1/1){#poder{top:calc(104px + var(--st))}#escolha{align-items:flex-end;background:linear-gradient(#141c3a00 45%,#141c3a99)}#escolha .cartao{width:100%;margin:auto 0 0}#lista{grid-template-columns:repeat(3,1fr)}.pessoa canvas{width:64px!important}}
+@media (max-aspect-ratio:1/1){#poder{top:calc(104px + var(--st))}#escolha{align-items:flex-end;background:linear-gradient(#141c3a00 45%,#141c3a99)}#escolha .cartao{width:100%;margin:auto 0 0}#lista{grid-template-rows:auto auto;grid-auto-columns:92px}.pessoa canvas{width:64px!important}}
 @media (max-height:430px){.cartao{padding:13px 16px}h2{font-size:22px}#titulo>div{gap:16px}#resLista{gap:4px;margin:8px 0}#lista{margin:6px 0}}
 @media (prefers-reduced-motion:reduce){.pop,#poder{animation:none}}
 </style>
@@ -211,8 +211,8 @@ h2{font-size:26px;font-weight:900;font-style:italic;letter-spacing:-.02em;line-h
 <script src="audio.js"></script><script>progress(0.12)</script>
 <script src="lib/three.js"></script><script>progress(0.34)</script>
 <script src="dados.js"></script><script>progress(0.35)</script>
-<script src="track.js"></script><script>progress(0.37)</script>
-<script src="pistas.js"></script><script src="pecas.js"></script>
+<script src="turma.js"></script><script src="track.js"></script><script>progress(0.37)</script>
+<script src="pistas.js"></script><script src="mundos.js"></script><script src="pecas.js"></script><script src="mundos-pecas.js"></script>
 <script src="cena.js"></script><script>progress(0.41)</script>
 <script src="game.js"></script>
 </body>

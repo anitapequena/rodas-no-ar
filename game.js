@@ -160,6 +160,11 @@ function think(c, dt) {
 // "ajuda" vem da dificuldade: 1 mantém o carro na pista, 0 deixa tudo nas mãos de quem joga.
 function drive(c, dt) {
   const N = nivel(), gas = input.gas || input.kg, key = (input.kr ? 1 : 0) - (input.kl ? 1 : 0), v = Math.hypot(c.vx, c.vy), help = c.cut === null ? N.ajuda : N.ajuda * .5;
+  const voa = c.cut === null ? T.zone(c.prog + 20) : null;
+  if (voa) { // no loop e afins o carro segue a pista; o joystick só o chega para os lados
+    const r = T.at(c.prog + 75 + v * .24, 0), ro = Math.atan2(r.y - c.y, r.x - c.x), up = input.on && !atras() ? angDiff(Math.atan2(input.jy, input.jx), T.at(c.prog).a) : 0, l = input.on && atras() ? clamp(input.jx / 50, -1, 1) : key || (Math.abs(up) < 2 ? clamp(up, -1, 1) : 0);
+    c.alvo = -1; c.sx = l * .3; return { gas, brake: input.kb, steer: clamp(angDiff(ro, c.a) * 2.6 + l * .45, -1, 1) };
+  }
   const lat = input.on && atras() ? clamp(input.jx / 50, -1, 1) : key;
   // quem aponta para um atalho perto da entrada passa a ter o atalho como caminho, e a ajuda leva-o para lá
   if (c.cut !== null) c.alvo = -1;
@@ -216,7 +221,7 @@ function stepCar(c, dt) {
     if (!c.air) for (const q of T.springs) if (Math.hypot(q.x - c.x, q.y - c.y) < q.r + 8 && go > 60) { c.air = true; c.vh = 270; c.glide = 1.3; if (c.me) Sound.fx('salto'); burst(c.x, c.y, '#fff', 8); }
   }
   c.onR = onR && !c.air;
-  if (c.air) { c.vh -= 640 * dt; c.h += c.vh * dt; c.pitch = clamp(c.vh / 420, -.3, .45); if (c.h <= floor) land(); }
+  if (c.air) { c.vh -= 640 * (T.def.grav || 1) * dt; c.h += c.vh * dt; c.pitch = clamp(c.vh / 420, -.3, .45); if (c.h <= floor) land(); }
   if (c.air) { sp = Math.max(sp, 1); c.slip = 0; }
   if (c.rain > 0) grip = Math.min(grip, 3.5);
   if (c.slip > 0) grip = 1.8;
@@ -238,9 +243,9 @@ function stepCar(c, dt) {
   }
   c.x += c.vx * dt; c.y += c.vy * dt;
   // guardas: das pontes ninguém cai; no fácil, a berma também empurra de volta para a pista
-  if (c.cut === null && c.fall <= 0 && c.h - base < 45) {
-    const easy = c.me && !fly && save.nivel === 'facil', q = base > 10 ? T.half - 22 : easy ? T.half + 4 : 1e9;
-    if (q < 1e9) { const m = T.project(c.x, c.y, c.prog); const porta = base <= 10 && T.cuts.some(k => { const d = sm - k.sIn; return d > -280 && d < 280 && m.lane * Math.sign(angDiff(Math.atan2(k.uy, k.ux), T.at(k.sIn).a)) > 0; }); if (!porta && Math.abs(m.lane) > q && m.dist < T.half + 130) { const p = T.at(m.prog), e = Math.sign(m.lane), o = Math.abs(m.lane) - q, k = base > 10 ? 1 : Math.min(1, dt * 7); c.x += p.ty * e * o * k; c.y -= p.tx * e * o * k; const l = (-c.vx * p.ty + c.vy * p.tx) * e; if (l > 0) { c.vx += p.ty * e * l * k; c.vy -= p.tx * e * l * k; } } }
+  const d0 = T.def; if (c.cut === null && c.fall <= 0 && (c.h - base < 45 || T.zone(sm) || d0.guardas)) {
+    const easy = c.me && !fly && save.nivel === 'facil', zona = T.zone(sm), presa = base > 10 || !!zona, q = presa || d0.guardas ? T.half - 22 : easy ? T.half + 4 : 1e9;
+    if (q < 1e9) { const m = T.project(c.x, c.y, c.prog); const porta = !presa && T.cuts.some(k => { const d = sm - k.sIn; return d > -280 && d < 280 && m.lane * Math.sign(angDiff(Math.atan2(k.uy, k.ux), T.at(k.sIn).a)) > 0; }); if (!porta && Math.abs(m.lane) > q && m.dist < T.half + 130) { const p = T.at(m.prog), e = Math.sign(m.lane), o = Math.abs(m.lane) - q, k = presa || d0.guardas ? 1 : Math.min(1, dt * 7); c.x += p.ty * e * o * k; c.y -= p.tx * e * o * k; const l = (-c.vx * p.ty + c.vy * p.tx) * e; if (l > 0) { c.vx += p.ty * e * l * k; c.vy -= p.tx * e * l * k; } } }
   }
 
   const R = RAIO * c.size;
@@ -386,8 +391,8 @@ function show(id) {
 }
 function toMenu() { paused = false; Sound.music('menu'); Sound.rate(1); $('aviso').textContent = ''; sayT = 0; race = null; Sound.engine(0, 0, false, false); show('titulo'); }
 // As músicas rodam: cada pista que começa leva a seguinte. Recomeçar a mesma pista não muda.
-const MUSICAS = ['corrida', 'feira', 'quarto', 'voo', 'ondas'];
-function startTrack() { save.faixa = (save.faixa + 1) % MUSICAS.length; store(); Sound.music(MUSICAS[save.faixa]); start(); }
+const MUSICAS = ['corrida', 'feira', 'quarto', 'voo', 'ondas', 'susto', 'orbita'], propria = () => circ.musica && taca && taca.i % 2 === 0 ? circ.musica : MUSICAS[save.faixa];
+function startTrack() { save.faixa = (save.faixa + 1) % MUSICAS.length; store(); Sound.music(propria()); start(); }
 function startCup() {
   const me = PERSONAGENS.find(p => p.id === save.quem) || PERSONAGENS[0];
   taca = { i: 0, pontos: {}, lugares: [], rivais: PERSONAGENS.filter(p => p !== me).sort(() => Math.random() - .5).slice(0, 3) };
@@ -404,7 +409,7 @@ async function start() {
     catch (x) { console.error(x); T = null; race = null; e.hidden = true; loading = false; $('falha').hidden = false; return; }
     e.hidden = true; loading = false;
   }
-  paused = false; releaseAll(); $('aviso').textContent = ''; Sound.rate(1); Sound.music(MUSICAS[save.faixa]); shown = undefined; $('dicas').hidden = false; newRace(false); $('dica1').textContent = atras() ? 'Vira para os lados' : 'Aponta para onde queres ir'; show('corrida'); acc = 0; last = performance.now(); }
+  paused = false; releaseAll(); $('aviso').textContent = ''; Sound.rate(1); Sound.music(propria()); shown = undefined; $('dicas').hidden = false; newRace(false); $('dica1').textContent = atras() ? 'Vira para os lados' : 'Aponta para onde queres ir'; show('corrida'); acc = 0; last = performance.now(); }
 function pause() { if (screen !== 'corrida') return; if (race.done) return; paused = true; releaseAll(); $('btVista').textContent = atras() ? 'Ver de cima' : 'Ver de trás do carro'; show('pausa'); }
 function resume() { paused = false; show('corrida'); last = performance.now(); acc = 0; }
 function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; }
@@ -442,6 +447,7 @@ function pick() {
   for (const b of $('lista').children) b.setAttribute('aria-pressed', b.dataset.id === p.id);
   $('lema').textContent = p.lema; $('nome').placeholder = p.nome;
   const bar = (id, v, a, b) => $(id).style.setProperty('--v', lerp(.25, 1, clamp((v - a) / (b - a), 0, 1)));
+  const b0 = $('lista').querySelector('[aria-pressed=true]'); if (b0) $('lista').scrollLeft = b0.offsetLeft - $('lista').offsetLeft - $('lista').clientWidth / 2 + b0.offsetWidth / 2;
   bar('bVel', p.vel, .98, 1.03); bar('bCurva', p.curva, .96, 1.1); bar('bPeso', p.peso, .85, 1.6);
 }
 // Mostra o circuito inteiro: a pista que vem a seguir em grande e as 5 por ordem.
@@ -459,7 +465,7 @@ function cups(meio) {
     li.append(f, el('span', '', q.nome), el('small', '', { feita: taca && taca.lugares[n] ? taca.lugares[n] + 'º lugar' : '', agora: 'Agora', depois: 'A seguir', breve: 'Em breve' }[st])); if (st === 'agora') li.setAttribute('aria-current', 'step'); ol.append(li);
   });
   $('btTacasVoltar').textContent = meio ? 'Sair' : 'Voltar'; $('btCorrer').onclick = () => { Sound.init(); Sound.fx('clique'); meio ? startTrack() : startCup(); };
-  Sound.need(MUSICAS[(save.faixa + 1) % MUSICAS.length]);
+  Sound.need(MUSICAS[(save.faixa + 1) % MUSICAS.length]); if (circ.musica) Sound.need(circ.musica);
   $('tacas').dataset.meio = meio ? 1 : ''; show('tacas'); $('tacas').scrollTop = 0; const a = ol.querySelector('.agora'); ol.scrollLeft = a.offsetLeft - ol.offsetLeft - 30;
 }
 
