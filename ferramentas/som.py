@@ -1,6 +1,6 @@
 # Gera a música (instrumentos reais, FluidR3 GM) e os efeitos. Precisa de numpy, fluidsynth e ffmpeg.
 import numpy as np, struct, subprocess, os, wave, random
-OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','som',''); W='/tmp/snd/'; os.makedirs(W,exist_ok=True); SR=44100
+OUT=os.path.expanduser('~/tm/som/'); W='/tmp/snd/'; os.makedirs(W,exist_ok=True); SR=44100
 def vlq(n):
     b=[n&127]; n>>=7
     while n: b.append(128|(n&127)); n>>=7
@@ -123,6 +123,42 @@ for kind,bpm in(('race',164),('menu',116),('quarto',150)):
     sec=60/bpm; a=int((L*sec-.25)*SR); b=int((2*L*sec+.25)*SR)
     save({'race':'corrida'}.get(kind,kind),x[a:b],br='128k',af='highpass=f=35,acompressor=threshold=0.18:ratio=2.6:attack=12:release=160:makeup=2,equalizer=f=3200:t=q:w=1:g=1.5,alimiter=limit=0.9',mono=False)
     print(kind,'LOOP',L*sec)
+
+# ---- "ondas": guitarra surf em mi menor ----
+S1=mel('E5:2 r:1 G5:1 F#5:1 E5:1 B4:2 E5:1 F#5:1 G5:1 A5:1 G5:2 E5:2 D5:2 r:1 F#5:1 E5:1 D5:1 A4:2 D5:1 E5:1 F#5:1 G5:1 F#5:2 D5:2 '
+       'C5:2 r:1 E5:1 D5:1 C5:1 G4:2 C5:1 D5:1 E5:1 G5:1 E5:2 C5:2 B4:1 D#5:1 F#5:1 B5:1 A5:1 F#5:1 D#5:1 B4:1 B5:4 r:4')
+S2=mel('A5:2 C6:1 E6:3 D6:1 C6:1 B5:2 G5:1 E5:3 r:2 A5:2 C6:1 E6:3 D6:1 C6:1 B5:4 G5:2 E5:2 '
+       'C6:2 E6:1 G6:3 E6:1 C6:1 D6:2 F#5:1 A5:3 D6:2 E6:3 D6:1 B5:2 G5:2 F#5:2 A5:2 D#5:2 B4:2')
+def ondas():
+    R=random.Random(11); ev=[]; add=lambda t,c,n,d,v:ev.append((t+R.uniform(-.01,.01),c,n,d*.95,v+R.randint(-6,6)))
+    Q={**CH,'D':(2,[0,4,7])}; K1=['Em','Em','D','D','C','C','B7','B7']; K2=['Am','Em','Am','Em','C','D','Em','B7']
+    for si,(m,ks) in enumerate([(S1,K1),(S1,K1),(S2,K2),(S1,K1)]):
+        b0=si*32
+        for t,n,d in m:
+            if si!=2:
+                k=max(1,int(d*4)) if d>=1 else 1  # notas longas em tremolo, como na guitarra surf
+                for i in range(k): add(b0+t+i*d/k,0,n,d/k,106-(i%2)*16)
+                if si==3: add(b0+t,2,n,d*.9,82)
+                if si==1: add(b0+t,0,n-12,d*.8,74)
+            else: add(b0+t,2,n-12,d*.95,108); add(b0+t,0,n,d*.9,70)
+        for bar,c in enumerate(ks):
+            r,iv=Q[c]; root=(r+8)%12+28; t=b0+bar*4; v=[59+(r+q-11)%12 for q in iv]
+            for i,(o,q) in enumerate([(0,0),(1,0),(1.5,7),(2,12),(3,7),(3.5,5 if c!='B7' else 4)]): add(t+o,5,root+q,.45,108 if i==0 else 92)
+            for i in range(8): add(t+i*.5,6,root+12+(7 if i%4==3 else 0),.2,78 if i%2==0 else 62)
+            for n in v:
+                add(t,1,n,3.8,58 if si!=2 else 70)
+                for o in(1,2.5): add(t+o,3,n+12,.25,64)
+            D=lambda o,n,x: add(t+o,9,n,.1,x)
+            for o in(0,1.5,2): D(o,36,112 if o==0 else 94)
+            for o in(1,3,3.5) if bar%2 else (1,1.5,3): D(o,38,106 if o in(1,3) else 84)
+            for i in range(8): D(i*.5,51 if si==2 else 42,74 if i%2==0 else 56)
+            if bar==0: D(0,49,96)
+            if bar==7:
+                for i in range(8): D(2+i*.25,[48,48,47,47,45,45,43,43][i],88+i*4)
+    return ev,128
+ev,L=ondas(); bpm=172
+x=render('ondas',[(t+k*L,c,n,d,v) for k in(0,1) for t,c,n,d,v in ev]+[(t+2*L,c,n,d,v) for t,c,n,d,v in ev if t<4],bpm,{0:27,1:16,2:65,3:28,5:33,6:28,9:0},{0:108,1:58,2:96,3:66,5:116,6:70,9:112},{0:50,1:84,2:70,3:98,6:30},.55)
+sec=60/bpm; save('ondas',x[int((L*sec-.25)*SR):int((2*L*sec+.25)*SR)],br='128k',af='highpass=f=35,acompressor=threshold=0.18:ratio=2.6:attack=12:release=160:makeup=2,equalizer=f=3200:t=q:w=1:g=1,alimiter=limit=0.9,volume=-1.6dB',mono=False); print('ondas LOOP',L*sec)
 
 # ---- efeitos ----
 rng=np.random.default_rng(3); tt=lambda d:np.arange(int(d*SR))/SR

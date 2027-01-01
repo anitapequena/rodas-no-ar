@@ -4,7 +4,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + 
 const angDiff = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
 const PONTOS = [10, 6, 3, 1], BASE = 375, RAIO = 21;
 const KEY = 'rodas-no-ar';
-const save = Object.assign({ nome: '', quem: 'faisca', ajuda: true, trocar: false, musica: true, efeitos: true, rec: {}, taca: {} }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
+const save = Object.assign({ nome: '', quem: 'faisca', visao: 'cima', ajuda: true, trocar: false, musica: true, efeitos: true, rec: {}, taca: {}, faixa: -1 }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch {} };
 Sound.on.music = save.musica; Sound.on.fx = save.efeitos;
 
@@ -12,6 +12,7 @@ let T = null, circ = CIRCUITOS[0], taca = null, race = null, paused = false, scr
 const input = { on: false, jx: 0, jy: 0, gas: false, kl: false, kr: false, kg: false, kb: false };
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const canvas = $('jogo'), box = { W: 0, H: 0 };
+const atras = () => save.visao === 'tras' && !!(T && T.def.pov);
 function loadTrack(def) { if (T && T.def === def) return; T = buildTrack(def); View.load(T); }
 
 /* ---------- corrida ---------- */
@@ -110,7 +111,7 @@ function think(c, dt) {
   tgt = tgt || T.at(c.prog + look, clamp(lane, -62, 62));
   const d = angDiff(Math.atan2(tgt.y - c.y, tgt.x - c.x), c.a);
   const ref = race.cars.find(o => o.me) || rank()[1];
-  c.pace = c.end ? .8 : race.demo ? .95 : c.me ? 1 : c.skill + clamp((ref.prog - c.prog) / 3200, -.2, .1);
+  c.pace = c.end ? .8 : race.demo ? .95 : c.me ? 1 : c.skill - (atras() ? .05 : 0) + clamp((ref.prog - c.prog) / 3200, atras() ? -.3 : -.2, .1);
   if (c.item && (c.itemT -= dt) < 0) { if (c.item !== 'pimenta' || Math.abs(d) < .15) usePower(c); }
   return { steer: clamp(d * 3.2, -1, 1), brake: Math.abs(d) > 1 && v > 210 };
 }
@@ -121,6 +122,12 @@ function drive(c) {
   if (key) return { steer: key, gas, brake: input.kb };
   const road = T.at(c.prog + 70 + v * .22, 0), along = Math.atan2(road.y - c.y, road.x - c.x);
   if (!input.on) return { steer: save.ajuda && gas && c.cut === null && Math.abs(angDiff(along, c.a)) < .8 ? clamp(angDiff(along, c.a) * 1.6, -.6, .6) : 0, gas, brake: input.kb };
+  const road2 = angDiff(along, c.a);
+  if (atras()) { // vista de trás: o joystick é um volante, só conta para os lados
+    const x = clamp(input.jx / 46, -1, 1), s = Math.abs(x) < .15 ? 0 : Math.sign(x) * (Math.abs(x) - .15) / .85, on = save.ajuda && c.cut === null, help = on ? clamp(road2 * 1.5, -.6, .6) * (1 - Math.abs(s) * .7) : 0;
+    const hold = on && s * road2 < 0 ? clamp(1.9 - Math.abs(road2) * 1.7, 0, 1) : 1; // com ajuda, não deixa virar as costas à pista
+    return { steer: clamp(s * .8 * hold + help, -1, 1), gas, brake: input.kb, sharp: Math.abs(s) * .6 };
+  }
   let want = Math.atan2(input.jy, input.jx);
   const off = angDiff(along, want); // ajuda: puxa um pouco para dentro da pista quando a direção é quase a dela
   if (save.ajuda && c.cut === null && Math.abs(off) < .85) want += off * .45;
@@ -252,7 +259,12 @@ let sayT = 0;
 function say(txt, t) { if (race.demo) return; const e = $('aviso'); if (e.textContent !== txt) { e.textContent = txt; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); } sayT = t; }
 
 /* ---------- desenho ---------- */
-function resize() { const b = document.body.getBoundingClientRect(); box.W = b.width; box.H = b.height; View.size(b.width, b.height, quality); }
+// No iPhone, o jogo instalado recebe uma altura mais curta do que o ecrã (falta-lhe a barra do relógio).
+function fit() {
+  const inst = navigator.standalone === true, a = Math.min(window.screen.width, window.screen.height), b = Math.max(window.screen.width, window.screen.height), full = innerWidth > innerHeight ? a : b, gap = full - innerHeight;
+  document.body.style.height = inst && gap > 0 && gap < 80 ? full + 'px' : '';
+}
+function resize() { fit(); const b = document.body.getBoundingClientRect(); box.W = b.width; box.H = b.height; View.size(b.width, b.height, quality); }
 // Se o telemóvel não aguentar, baixa a resolução em vez de ficar aos soluços.
 let quality = 2, slow = 0, seen = 0;
 function watch(ms) { if (ms > 90) return; seen++; slow += ms > 24 ? 1 : 0; if (seen >= 120) { if (slow > 50 && quality > 1.25) { quality -= .35; resize(); } seen = slow = 0; } }
@@ -281,9 +293,11 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(.1, (now - last) / 1000 || 0); last = now;
   if (!box.W) return;
+  if (screen === 'escolha') return View.showroom(dt);
+  if (!race || (screen === 'definicoes')) return;
   if (!paused) { acc += dt; const h = 1 / 60; while (acc >= h) { stepWorld(h); acc -= h; } }
   const me = race.cars.find(c => c.me); shake = Math.max(0, shake - dt * 1.6);
-  View.draw(race, paused ? 0 : dt, screen === 'escolha' ? 'garagem' : race.demo ? 'titulo' : 'corrida', me || rank()[0], calm.matches ? 0 : shake);
+  View.draw(race, paused ? 0 : dt, race.demo ? 'titulo' : atras() ? 'tras' : 'corrida', me || rank()[0], calm.matches ? 0 : shake);
   if (screen === 'corrida' && !paused && !document.hidden) watch(now - prev); prev = now;
   if (sayT > 0 && !paused && (sayT -= dt) <= 0) $('aviso').textContent = '';
   if (me) hud();
@@ -292,20 +306,32 @@ function frame(now) {
 
 /* ---------- ecrãs ---------- */
 function show(id) {
-  screen = id; for (const s of document.querySelectorAll('.ecra')) s.hidden = s.id !== id;
+  screen = id; document.body.classList.toggle('tres', id === 'escolha' || !!race); for (const s of document.querySelectorAll('.ecra')) s.hidden = s.id !== id;
   $('hud').hidden = id !== 'corrida' && id !== 'pausa'; $('comandos').hidden = id !== 'corrida';
   document.body.classList.toggle('a-correr', id === 'corrida');
 }
-function toMenu() { paused = false; Sound.music('menu'); Sound.rate(1); $('aviso').textContent = ''; sayT = 0; newRace(true); show('titulo'); }
+function toMenu() { paused = false; Sound.music('menu'); Sound.rate(1); $('aviso').textContent = ''; sayT = 0; race = null; Sound.engine(0, 0, false, false); show('titulo'); }
+// As músicas rodam: cada pista que começa leva a seguinte. Recomeçar a mesma pista não muda.
+const MUSICAS = ['corrida', 'quarto', 'ondas'];
+function startTrack() { save.faixa = (save.faixa + 1) % MUSICAS.length; store(); Sound.music(MUSICAS[save.faixa]); start(); }
 function startCup() {
   const me = PERSONAGENS.find(p => p.id === save.quem) || PERSONAGENS[0];
-  taca = { i: 0, pontos: {}, rivais: PERSONAGENS.filter(p => p !== me).sort(() => Math.random() - .5).slice(0, 3) };
-  start();
+  taca = { i: 0, pontos: {}, lugares: [], rivais: PERSONAGENS.filter(p => p !== me).sort(() => Math.random() - .5).slice(0, 3) };
+  startTrack();
 }
-function next() { const l = prontas(circ); if (taca.i + 1 < l.length) { taca.i++; start(); } else if (l.length > 1) podium(); else startCup(); }
-function start() {
-  loadTrack(prontas(circ)[taca.i]);   paused = false; releaseAll(); $('aviso').textContent = ''; Sound.rate(1); Sound.music(T.def.musica); shown = undefined; $('dicas').hidden = false; newRace(false); show('corrida'); acc = 0; }
-function pause() { if (screen !== 'corrida') return; if (race.done) return; paused = true; releaseAll(); show('pausa'); }
+function next() { const l = prontas(circ); if (taca.i + 1 < l.length) { taca.i++; cups(true); } else if (l.length > 1) podium(); else startCup(); }
+const breathe = () => new Promise(ok => { const t = setTimeout(ok, 120); requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); ok(); }, 0)); });
+let loading = false;
+async function start() {
+  const def = prontas(circ)[taca.i], p = circ.pistas.find(q => q.def === def); if (loading) return;
+  if (!T || T.def !== def) { // a pista só se monta quando é escolhida
+    loading = true; releaseAll(); const e = $('montar'); $('montarImg').src = 'img/' + p.img + '.jpg'; $('montarNome').textContent = p.nome; e.hidden = false; const bar = v => { $('montarBarra').firstChild.style.transform = 'scaleX(' + v + ')'; };
+    try { bar(.15); await breathe(); View.icons(); bar(.35); await breathe(); loadTrack(def); bar(.8); await breathe(); newRace(false); resize(); View.draw(race, 0, atras() ? 'tras' : 'corrida', race.cars.find(c => c.me), 0); bar(1); await breathe(); }
+    catch (x) { console.error(x); T = null; race = null; e.hidden = true; loading = false; $('falha').hidden = false; return; }
+    e.hidden = true; loading = false;
+  }
+  paused = false; releaseAll(); $('aviso').textContent = ''; Sound.rate(1); Sound.music(MUSICAS[save.faixa]); shown = undefined; $('dicas').hidden = false; newRace(false); $('dica1').textContent = atras() ? 'Vira para os lados' : 'Aponta para onde queres ir'; show('corrida'); acc = 0; last = performance.now(); }
+function pause() { if (screen !== 'corrida') return; if (race.done) return; paused = true; releaseAll(); $('btVista').hidden = !T.def.pov; $('btVista').textContent = atras() ? 'Ver de cima' : 'Ver de trás do carro'; show('pausa'); }
 function resume() { paused = false; show('corrida'); last = performance.now(); acc = 0; }
 function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; }
 const faceCanvas = (ch, px) => View.face(ch, px);
@@ -317,7 +343,7 @@ function results() {
   $('resTempo').textContent = 'Tempo ' + fmt(race.time) + (race.record ? ', o teu novo recorde' : '. Recorde ' + fmt(save.rec[T.def.id]));
   const l = prontas(circ), many = l.length > 1;
   order.forEach((c, i) => { taca.pontos[c.ch.id] = (taca.pontos[c.ch.id] || 0) + PONTOS[i]; });
-  const mine = taca.pontos[save.quem]; if (taca.i === l.length - 1) { save.taca[circ.id] = Math.max(save.taca[circ.id] || 0, mine); store(); }
+  taca.lugares[taca.i] = pos + 1; const mine = taca.pontos[save.quem]; if (taca.i === l.length - 1) { save.taca[circ.id] = Math.max(save.taca[circ.id] || 0, mine); store(); }
   $('btOutra').textContent = taca.i < l.length - 1 ? 'Próxima pista' : many ? 'Ver quem ganhou' : 'Correr outra vez';
   const soon = circ.pistas.find(p => !p.def); $('resNota').textContent = soon && taca.i === l.length - 1 ? 'A pista seguinte, ' + soon.nome.toLowerCase() + ', ainda não está feita.' : '';
   const ol = $('resLista'); ol.textContent = '';
@@ -344,18 +370,23 @@ function pick() {
   const bar = (id, v, a, b) => $(id).style.setProperty('--v', lerp(.25, 1, clamp((v - a) / (b - a), 0, 1)));
   bar('bVel', p.vel, .98, 1.03); bar('bCurva', p.curva, .96, 1.1); bar('bPeso', p.peso, .85, 1.6);
 }
-function cups() {
-  const w = $('circuitos'); w.textContent = '';
-  for (const c of CIRCUITOS) {
-    const d = el('div', 'circ'), h = el('div', 'linha'), on = prontas(c).length, t = el('div'); t.append(el('h3', '', c.nome)); h.append(t); d.append(h);
-    if (on) {
-      if (save.taca[c.id]) t.append(el('p', 'nota', 'O teu melhor: ' + save.taca[c.id] + ' pontos'));
-      const b = el('button', 'bt sim', 'Correr'); b.type = 'button'; b.onclick = () => { Sound.init(); Sound.fx('clique'); circ = c; startCup(); }; h.append(b);
-      const ol = el('ol', 'pistas'); c.pistas.forEach((p, i) => { const li = el('li', p.def ? 'pronta' : '', (i + 1) + '. ' + p.nome); li.append(el('small', '', p.def ? (save.rec[p.def.id] ? 'Recorde ' + fmt(save.rec[p.def.id]) : p.def.voltas + ' voltas') : 'Em breve')); ol.append(li); }); d.append(ol);
-    } else h.append(el('span', 'nota', 'Em breve'));
-    w.append(d);
-  }
-  show('tacas');
+// Mostra o circuito inteiro: a pista que vem a seguir em grande e as 5 por ordem.
+// "meio" é a passagem entre pistas, com os lugares já conseguidos.
+function cups(meio) {
+  const i = meio ? taca.i : 0, p = circ.pistas[i], d = p.def, nav = $('circuitos'), ol = $('percurso');
+  nav.hidden = !!meio; nav.textContent = '';
+  for (const c of CIRCUITOS) { const s = el('li', c === circ ? 'este' : '', c.nome); if (!prontas(c).length) s.append(el('small', '', 'Em breve')); nav.append(s); }
+  $('tacaTitulo').textContent = meio ? 'A seguir' : 'Circuito ' + circ.nome;
+  $('tacaPontos').textContent = meio ? 'Tens ' + taca.pontos[save.quem] + ' pontos' : save.taca[circ.id] ? 'O teu melhor: ' + save.taca[circ.id] + ' pontos' : 'Os pontos das 5 pistas contam';
+  $('heroi').src = 'img/' + p.img + '.jpg'; $('heroiNome').textContent = p.nome; $('heroiInfo').textContent = 'Pista ' + (i + 1) + ' de ' + circ.pistas.length + ', ' + d.voltas + ' voltas' + (save.rec[d.id] ? '. Recorde ' + fmt(save.rec[d.id]) : '');
+  ol.textContent = '';
+  circ.pistas.forEach((q, n) => {
+    const st = n < i ? 'feita' : n === i ? 'agora' : q.def ? 'depois' : 'breve', li = el('li', st), im = el('img'); im.src = 'img/' + q.img + '.jpg'; im.alt = ''; const f = el('div'); f.append(im, el('b', '', String(n + 1)));
+    li.append(f, el('span', '', q.nome), el('small', '', { feita: taca && taca.lugares[n] ? taca.lugares[n] + 'º lugar' : '', agora: 'Agora', depois: 'A seguir', breve: 'Em breve' }[st])); if (st === 'agora') li.setAttribute('aria-current', 'step'); ol.append(li);
+  });
+  $('btTacasVoltar').textContent = meio ? 'Sair' : 'Voltar'; $('btCorrer').onclick = () => { Sound.init(); Sound.fx('clique'); meio ? startTrack() : startCup(); };
+  Sound.need(MUSICAS[(save.faixa + 1) % MUSICAS.length]);
+  $('tacas').dataset.meio = meio ? 1 : ''; show('tacas'); $('tacas').scrollTop = 0; const a = ol.querySelector('.agora'); ol.scrollLeft = a.offsetLeft - ol.offsetLeft - 30;
 }
 
 /* ---------- controlos ---------- */
@@ -406,10 +437,11 @@ for (const n of ['pointerup', 'touchend', 'keydown']) addEventListener(n, () => 
 const go = (id, f) => $(id).addEventListener('click', () => { Sound.init(); Sound.fx('clique'); f(); });
 go('btJogar', () => show('escolha')); go('btDef', () => { show('definicoes'); updateUi(); }); go('btEscVoltar', () => show('titulo'));
 $('formNome').addEventListener('submit', e => { e.preventDefault(); save.nome = $('nome').value.trim().slice(0, 12); store(); $('nome').blur(); Sound.fx('clique'); cups(); });
-go('btTacasVoltar', () => show('escolha')); go('btContinuar', resume); go('btReiniciar', start); go('btSair', toMenu); go('btOutra', () => taca.fim ? startCup() : next()); go('btMenu', toMenu); go('btDefVoltar', () => show('titulo'));
+go('btTacasVoltar', () => $('tacas').dataset.meio ? toMenu() : show('escolha')); go('btContinuar', resume); go('btReiniciar', start); go('btSair', toMenu); go('btVista', () => { save.visao = atras() ? 'cima' : 'tras'; $('visao').checked = atras(); store(); $('dica1').textContent = atras() ? 'Vira para os lados' : 'Aponta para onde queres ir'; $('btVista').textContent = atras() ? 'Ver de cima' : 'Ver de trás do carro'; }); go('btOutra', () => taca.fim ? startCup() : next()); go('btMenu', toMenu); go('btDefVoltar', () => show('titulo'));
 $('musica').checked = save.musica; $('efeitos').checked = save.efeitos; $('nome').value = save.nome;
 $('musica').onchange = e => { save.musica = Sound.on.music = e.target.checked; Sound.apply(); store(); };
 const side = () => document.body.classList.toggle('trocado', save.trocar); side();
+$('visao').checked = save.visao === 'tras'; $('visao').onchange = e => { save.visao = e.target.checked ? 'tras' : 'cima'; store(); };
 for (const k of ['ajuda', 'trocar']) { $(k).checked = save[k]; $(k).onchange = e => { save[k] = e.target.checked; store(); side(); }; }
 $('efeitos').onchange = e => { save.efeitos = Sound.on.fx = e.target.checked; Sound.apply(); store(); };
 
@@ -433,8 +465,8 @@ upd.onclick = async () => {
   } catch { updMsg.textContent = 'Não consegui procurar. Vê se tens internet e tenta outra vez.'; }
   upd.disabled = false; updateUi();
 };
-if (canSW) {
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (wantReload) location.reload(); });
+// Só depois de o menu estar pronto, para não disputar a rede com o arranque.
+function offline() { if (!canSW) return;   navigator.serviceWorker.addEventListener('controllerchange', () => { if (wantReload) location.reload(); });
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => {
     reg = r; updateUi(); r.addEventListener('updatefound', () => { const w = r.installing; w && w.addEventListener('statechange', () => { if (w.state === 'installed' && !upd.disabled) updateUi(); }); });
   }).catch(() => { canSW = false; updateUi(); });
@@ -443,6 +475,11 @@ if (canSW) {
 /* ---------- arranque ---------- */
 document.title = GAME_NAME; { const [a, ...b] = GAME_NAME.split(' '); $('logo').append(el('span', '', a), ' ', el('span', '', b.join(' '))); }
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 250));
-document.fonts.load('900 40px Rubik').catch(() => {}).then(() => {
-  View.init(canvas); loadTrack(MESA); buildPick(); newRace(true); resize(); updateUi(); show('titulo'); document.body.classList.add('pronto'); requestAnimationFrame(frame);
-}).catch(() => { $('falha').hidden = false; $('carrega').hidden = true; });
+// Cada passo cede a vez ao ecrã, para a barra andar enquanto se prepara o menu.
+(async () => {
+  await Promise.race([document.fonts.load('900 40px Rubik').catch(() => {}), new Promise(ok => setTimeout(ok, 3000))]);
+  const steps = [...View.boot(canvas), ['A chamar os pilotos…', () => { buildPick(); resize(); updateUi(); show('titulo'); }]];
+  for (let i = 0; i < steps.length; i++) { progress(.45 + .55 * i / steps.length, steps[i][0]); await breathe(); steps[i][1](); }
+  progress(1, 'Partida!'); await breathe(); document.body.classList.add('pronto'); requestAnimationFrame(frame);
+  setTimeout(() => { $('splash').remove(); Sound.more(); offline(); }, 600);
+})().catch(e => { console.error(e); $('falha').hidden = false; $('splash').hidden = true; });

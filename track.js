@@ -1,7 +1,7 @@
 'use strict';
 // A geometria de uma pista: linha central, atalhos, objetos sólidos e o que se mexe.
 const MESA = {
-  id: 'mesa', nome: 'Mesa do almoço', tema: 'mesa', musica: 'corrida', w: 3000, h: 2000, half: 100, voltas: 3,
+  id: 'mesa', nome: 'Mesa do almoço', tema: 'mesa', pov: true, w: 3000, h: 2000, half: 100, voltas: 3,
   pontos: [[1050,1725],[1700,1700],[2300,1740],[2660,1620],[2760,1300],[2640,1010],[2300,930],[1900,1090],[1520,1200],[1230,1060],
     [1240,800],[1500,670],[2000,640],[2480,610],[2720,420],[2560,235],[2150,225],[1700,285],[1150,225],[600,240],[300,450],
     [330,800],[640,930],[780,1130],[640,1330],[350,1400],[260,1600],[460,1740]],
@@ -38,7 +38,7 @@ const MESA = {
 
 // Aqui não se cai: a pista está no chão do quarto, cercada por blocos de madeira.
 const QUARTO = {
-  id: 'quarto', nome: 'Quarto de brinquedos', tema: 'quarto', musica: 'quarto', muro: true, w: 3200, h: 2200, half: 100, voltas: 3,
+  id: 'quarto', nome: 'Quarto de brinquedos', tema: 'quarto', muro: true, w: 3200, h: 2200, half: 100, voltas: 3,
   pontos: [[1000,310],[1500,300],[2100,345],[2680,310],[2930,600],[2720,920],[2270,900],[1950,1150],[2250,1420],[2740,1410],[2930,1690],[2650,1920],
     [2030,1900],[1590,1720],[1510,1320],[1360,930],[960,780],[620,980],[790,1290],[1050,1500],[960,1830],[570,1930],[275,1680],[262,1120],[285,590],[600,330]],
   atalhos: [
@@ -66,7 +66,9 @@ const ESCORREGA = { molho: true, tinta: true };
 // dela (como MESA) e põe-na no campo "def"; as que ainda não têm "def" aparecem como "Em breve".
 const CIRCUITOS = [
   { id: 'casa', nome: 'Casa', pistas: [
-    { nome: 'Mesa do almoço', def: MESA }, { nome: 'Quarto de brinquedos', def: QUARTO }, { nome: 'Escritório' }, { nome: 'Casa de banho e lavandaria' }, { nome: 'Cozinha' }] },
+    
+    { nome: 'Mesa do almoço', img: 'mesa', def: MESA }, { nome: 'Quarto de brinquedos', img: 'quarto', def: QUARTO },
+    { nome: 'Escritório', img: 'escritorio' }, { nome: 'Casa de banho e lavandaria', img: 'banho' }, { nome: 'Cozinha', img: 'cozinha' }] },
   { id: 'jardim', nome: 'Jardim e parque infantil', pistas: [] },
   { id: 'aeroporto', nome: 'Aeroporto', pistas: [] },
 ];
