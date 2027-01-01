@@ -14,6 +14,7 @@ PERSONAGENS.push(
   { id: 'estrelinha', nome: 'Estrelinha', bicho: 'unicornio', lema: 'Deixo brilhantes por onde passo.', corpo: 'trufa', pelo: '#ffffff', claro: '#ffd0e6', carro: '#ff8fc4', risca: '#8fe3ff', vel: 1, curva: 1.07, peso: .9 },
   { id: 'paginas', nome: 'Páginas', bicho: 'livro', lema: 'Esta corrida dava um livro.', corpo: 'salpico', pelo: '#2f6fd0', claro: '#fff8e6', carro: '#c2391f', risca: '#ffcf57', vel: 1.01, curva: 1.03, peso: 1 },
   { id: 'sustos', nome: 'Apanha-Sustos', bicho: 'cacador', lema: 'Fantasmas? Cabem todos no frasco.', corpo: 'pantufa', pelo: '#ffc61a', claro: '#23262f', carro: '#1f8f86', risca: '#23262f', vel: 1.01, curva: 1.01, peso: 1.15 },
+  { id: 'cometa', nome: 'Cometa', bicho: 'astronauta', lema: 'Dei um salto e ainda não aterrei.', corpo: 'gelado', pelo: '#f6f8fc', claro: '#e8b083', carro: '#ff6a3d', risca: '#ffffff', vel: 1.02, curva: 1.02, peso: .95 },
 );
 const TURMA = (() => {
   const H = Math.PI / 2, T2 = Math.PI * 2;
@@ -26,6 +27,15 @@ const TURMA = (() => {
       two(e => { a('rubber', torus(.27, .065), '#3a3e4b', [.97, .28, e * .33], [0, H - e * .3, 0]); a('gloss', sph(.26, 20, 14), '#2c4a55', [.94, .28, e * .33], [0, -e * .3, 0], [.4, 1, 1]); a('glow', sph(.055, 10, 8), '#ffffff', [1.06, .38, e * .33 + .07]);
         a('rubber', cyl(.2, .24, .34, 20), P, [.88, -.36, e * .52], [e * 1.05, 0, -.5]); a('metal', cyl(.25, .25, .13, 24), '#555b6b', [.96, -.44, e * .7], [e * 1.05, 0, -.5]); });
       a('rubber', cyl(.24, .3, .3, 24), P, [1.05, -.22, 0], [0, 0, -H]); a('metal', cyl(.25, .25, .07, 24), '#555b6b', [1.22, -.22, 0], [0, 0, -H]); for (const z of [-.1, 0, .1]) a('rubber', rbox(.03, .26, .035, .01), P, [1.265, -.22, z]);
+    } },
+    astronauta: { so: true, olhos: true, f(a, c, two) { // capacete branco, cara à vista e a viseira dourada levantada
+      a('gloss', sph(1.16, 36, 26), c.pelo, [-.12, .14, 0], [0, 0, 0], [1, 1, 1.02]); a('metal', lathe([[.7, -.9], [.9, -.96], [.9, -1.12], [.68, -1.16]], 36), '#aeb9cb', [-.06, 0, 0]);
+      a('rubber', torus(.78, .1), '#3a4a80', [.62, .06, 0], [0, H, 0], [1.06, .92, 1]); a('soft', sph(.8, 30, 22), c.claro, [.5, .06, 0], [0, 0, 0], [.78, .9, 1.02]);
+      a('soft', sph(.55, 20, 14), '#6b3a22', [.66, .56, .05], [0, 0, -.35], [.8, .32, 1]); a('metal', sph(.86, 32, 18), '#ffc23a', [.42, .72, 0], [0, 0, .25], [.9, .42, 1.12]);
+      two(e => { a('glaze', sph(.2, 18, 14), '#ffffff', [1.03, .14, e * .3], [0, -e * .3, 0], [.5, 1.15, .95]); a('gloss', sph(.125, 14, 10), '#15151f', [1.12, .14, e * .29], [0, 0, 0], [.45, 1.15, .9]); a('glow', sph(.04, 8, 6), '#ffffff', [1.17, .21, e * .29 + .03]); a('soft', sph(.11), '#f58a72', [1.0, -.14, e * .46], [0, 0, 0], [.4, .7, 1]);
+        a('gloss', cyl(.34, .34, .2, 28), '#ff6a3d', [-.12, .14, e * 1.16], [H, 0, 0]); a('metal', cyl(.2, .2, .26, 20), '#dfe6ee', [-.12, .14, e * 1.17], [H, 0, 0]); });
+      a('soft', sph(.085), '#d9976a', [1.13, -.04, 0]); a('rubber', torus(.16, .035, Math.PI), '#7a2f22', [1.09, -.16, 0], [Math.PI, H, 0]);
+      a('metal', cyl(.028, .028, .5, 8), '#dfe6ee', [-.3, 1.42, .68], [.25, 0, 0]); a('glow', sph(.09, 12, 10), '#ff5a4a', [-.3, 1.67, .745]);
     } },
     livro: { so: true, olhos: true, f(a, c, two) { // um livro em pé, com a capa virada para a frente
       a('soft', rbox(.72, 2.1, 1.7, .05), c.claro, [0, .3, .03]); two(e => a('soft', rbox(.13, 2.35, 1.9, .05), c.pelo, [e * .42, .3, 0])); a('soft', rbox(.95, 2.35, .16, .07), c.pelo, [0, .3, -.93]); for (const y of [-.5, 1.1]) a('soft', rbox(.98, .12, .18, .03), c.risca, [0, y, -.94]);
@@ -69,6 +79,9 @@ const TURMA = (() => {
     sustos() { // rede de apanhar fantasmas e um frasco com um lá dentro
       k.add('soft', cyl(.018, .018, .66, 8), '#8a5a2e', [-.42, .62, .2], [-.3, 0, .2]); k.add('metal', torus(.17, .018), '#ffcf57', [-.53, 1.14, .08], [H - .25, 0, 0]); k.add('soft', cone(.16, .38, 14), '#dff7ff', [-.53, .97, .08], [Math.PI, 0, 0], [1, 1, .9]);
       k.add('gloss', cyl(.1, .1, .22, 20), '#9ff0c4', [-.46, .48, -.15]); k.add('metal', cyl(.105, .105, .05, 20), '#c98a3a', [-.46, .61, -.15]); k.add('glow', sph(.066, 12, 10), '#ffffff', [-.39, .49, -.15], [0, 0, 0], [.7, 1.15, .9]); for (const e of [-1, 1]) k.add('rubber', sph(.014, 8, 6), '#15151f', [-.342, .505, -.15 + e * .025]); },
+    cometa() { // mochila de ar com duas botijas, tubos e uma estrela
+      k.add('gloss', rbox(.16, .34, .34, .05), '#f6f8fc', [-.47, .56, 0]); for (const e of [-1, 1]) { k.add('metal', cyl(.065, .065, .3, 18), '#c9d3e2', [-.58, .56, e * .09]); k.add('gloss', sph(.065, 14, 10), '#ff6a3d', [-.58, .71, e * .09]); k.add('rubber', torus(.1, .018, Math.PI), '#3a4a80', [-.36, .68, e * .12]); }
+      k.add('glow', cone(.05, .1, 4), '#ffd23f', [-.47, .78, 0]); },
     paginas() { for (const e of [-1, 1]) { k.add('soft', cyl(.028, .028, .4, 6), '#ffcf3a', [-.45, .5, e * .1], [0, 0, .3]); k.add('soft', cone(.028, .07, 6), '#f0cf98', [-.52, .72, e * .1], [0, 0, .3]); k.add('soft', cyl(.03, .03, .05, 6), '#ff7fa0', [-.385, .29, e * .1], [0, 0, .3]); } k.add('soft', rbox(.18, .05, .22, .01), '#2f8f5a', [-.42, .44, 0], [0, .2, 0]); },
     lanterna() { k.add('soft', cyl(.02, .03, .14, 8), '#4f7a2c', [.34, .47, 0], [0, 0, .3]); for (const e of [-1, 1]) { k.add('gloss', sph(.13, 16, 12), '#ff8a1f', [-.48, .46, e * .14], [0, 0, 0], [1, .85, 1]); k.add('soft', cyl(.015, .02, .08, 6), '#4f7a2c', [-.48, .58, e * .14]); } },
     ossinhos() { for (const e of [-1, 1]) { k.add('soft', cyl(.022, .022, .62, 8), '#f7f3e6', [.1, .34, e * .24], [0, 0, H]); for (const x of [-.22, .42]) for (const d of [-.022, .022]) k.add('soft', sph(.036, 10, 8), '#f7f3e6', [x, .34 + d, e * .24]); } },
