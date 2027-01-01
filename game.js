@@ -217,8 +217,8 @@ function stepCar(c, dt) {
   }
 
   const R = RAIO * c.size;
-  const wall = (px, py, r, ox = 0, oy = 0, loud = 'choque') => {
-    if (c.h > Math.min(r * 1.3, 60)) return;
+  const wall = (px, py, r, ox = 0, oy = 0, loud = 'choque', top = Math.min(r * 1.3, 60)) => {
+    if (c.h > top) return;
     const dx = c.x - px, dy = c.y - py, d = Math.hypot(dx, dy) || 1; if (d >= r + R) return;
     const nx = dx / d, ny = dy / d, vn = (c.vx - ox) * nx + (c.vy - oy) * ny; c.x = px + nx * (r + R); c.y = py + ny * (r + R);
     if (vn < 0) { c.vx -= vn * 1.25 * nx; c.vy -= vn * 1.25 * ny; if (vn < -110 && c.bump <= 0) { c.bump = .3; burst(px + nx * r, py + ny * r, '#fff', 5); if (c.me) { Sound.fx(loud, clamp(-vn / 300, .4, 1)); shake = Math.min(.5, -vn / 600); } } }
@@ -228,7 +228,7 @@ function stepCar(c, dt) {
     if (o.x2 !== undefined) { const ex = o.x2 - o.x, ey = o.y2 - o.y, t = clamp(((c.x - o.x) * ex + (c.y - o.y) * ey) / (ex * ex + ey * ey), 0, 1); px += ex * t; py += ey * t; }
     if (Math.abs(px - c.x) < 240 && Math.abs(py - c.y) < 240) wall(px, py, o.r, 0, 0, !/mesa|cozinha/.test(T.def.tema) || /azeitona|tomate|pao/.test(o.t) ? 'choque' : 'loica');
   }
-  if (c.rocket <= 0) for (const m of race.movers) wall(m.x, m.y, m.r, m.vx, m.vy);
+  if (c.rocket <= 0) for (const m of race.movers) wall(m.x, m.y, m.r, m.vx, m.vy, 'choque', Math.min(m.r * .9, 30)); // num salto passa-se por cima
 
   // fora da mesa?
   const d = T.def, q = 120;

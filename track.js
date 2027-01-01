@@ -30,10 +30,10 @@ const QUARTO = {
   moveis: [
     { t: 'bola', f: .085, de: -130, ate: 90, r: 42, per: 4.8 }, { t: 'piao', f: .68, de: -60, ate: 60, r: 26, per: 2.7 }, { t: 'bola', f: .36, de: 130, ate: -60, r: 36, per: 4.2 },
     // comboio: anda em roda e atravessa a reta da esquerda
-    ...[0, 1, 2, 3].map(i => ({ t: i ? 'vagao' : 'comboio', n: i, orbita: { x: 340, y: 1285, rx: 225, ry: 88, fase: -i * .36 }, r: 29, per: 10.5 })),
+    ...[0, 1, 2, 3].map(i => ({ t: i ? 'vagao' : 'comboio', n: i, orbita: { x: 340, y: 1285, rx: 225, ry: 58, fase: -i * .36 }, r: 29, per: 10.5 })),
   ],
   pocas: [{ t: 'tinta', f: .2, lane: 40, r: 50 }, { t: 'plasticina', f: .6, lane: -45, r: 42 }, { t: 'tinta', f: .75, lane: 40, r: 46 }, { t: 'plasticina', f: .33, lane: 45, r: 40 }],
-  rampas: [.115, .385, .53, .885], molas: [{ f: .03, lane: -50 }, { f: .635, lane: 50 }], caixas: [.06, .24, .44, .59, .79],
+  rampas: [.115, .385, .53, .8715], molas: [{ f: .03, lane: -50 }, { f: .635, lane: 50 }], caixas: [.06, .24, .44, .59, .79],
 };
 
 const ESCRITORIO = {
