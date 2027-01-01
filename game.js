@@ -659,7 +659,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { pau
 for (const n of ['pointerup', 'touchend', 'keydown']) addEventListener(n, () => Sound.init(), { passive: true });
 
 const go = (id, f) => $(id).addEventListener('click', () => { Sound.init(); Sound.fx('clique'); f(); });
-go('btJogar', () => show('escolha')); go('btDef', () => { show('definicoes'); updateUi(); }); go('btEscVoltar', () => show('titulo')); go('btPresentes', presentes); go('btPreVoltar', () => show('titulo'));
+go('btJogar', () => show('escolha')); go('btDef', () => { show('definicoes'); updateUi(); }); go('btEscVoltar', () => show('titulo')); go('btPresentes', presentes); go('btAjuda', () => { show('ajuda'); $('ajuda').scrollTop = 0; }); go('btAjudaVoltar', () => show('titulo')); go('btPreVoltar', () => show('titulo'));
 $('formNome').addEventListener('submit', e => { e.preventDefault(); save.nome = $('nome').value.trim().slice(0, 12); store(); $('nome').blur(); Sound.fx('clique'); modos(); });
 go('btTacasVoltar', () => $('tacas').dataset.meio ? toMenu() : modos()); go('btModoVoltar', () => show('escolha')); go('btContinuar', resume); go('btReiniciar', start); go('btSair', () => Multi.on ? Multi.sair() : treino ? voltarAoCircuito() : toMenu()); go('btVista', () => { const v = atras() ? 'cima' : 'tras'; if (T.def.paredes) vistaDentro = v; else { save.visao = v; $('visao').checked = atras(); store(); } $('dica1').textContent = atras() ? fala('Vira para os lados') : fala('Aponta para onde queres ir'); $('btVista').textContent = atras() ? fala('Ver de cima') : fala('Ver de trás do carro'); }); go('btOutra', () => Multi.on ? Multi.outra() : treino ? voltarAoCircuito() : taca.fim ? startCup() : next()); go('btMenu', () => Multi.on ? Multi.sair() : treino ? start() : toMenu()); go('btDefVoltar', () => show('titulo'));
 $('musica').checked = save.musica; $('efeitos').checked = save.efeitos; $('nome').value = save.nome;
@@ -684,7 +684,7 @@ const upd = $('btAtualizar'), updMsg = $('updMsg');
 function updateUi() {
   $('versao').textContent = fala('Versão {0}', VERSION); $('instalar').hidden = navigator.standalone === true || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
   if (!canSW) { upd.disabled = true; upd.textContent = fala('Procurar atualizações'); updMsg.textContent = fala('Isto é uma prévia. As atualizações funcionam na versão instalada.'); return; }
-  const w = reg && reg.waiting; upd.textContent = w ? fala('Atualizar agora') : fala('Procurar atualizações'); if (w) updMsg.textContent = fala('Há uma versão nova pronta.'); $('novo').hidden = !w;
+  const w = reg && reg.active && reg.waiting; upd.textContent = w ? fala('Atualizar agora') : fala('Procurar atualizações'); if (w) updMsg.textContent = fala('Há uma versão nova pronta.'); $('novo').hidden = !w;
 }
 upd.onclick = async () => {
   if (reg && reg.waiting) { wantReload = true; reg.waiting.postMessage('atualizar'); updMsg.textContent = fala('A atualizar…'); return; }
