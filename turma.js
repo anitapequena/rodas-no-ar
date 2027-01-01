@@ -13,20 +13,21 @@ PERSONAGENS.push(
   { id: 'bambu', nome: 'Bambu', bicho: 'panda', lema: 'Primeiro o lanche. Depois ganho.', corpo: 'pantufa', pelo: '#ffffff', claro: '#23283f', carro: '#3fa45a', risca: '#d8ff9a', vel: .98, curva: 1, peso: 1.5 },
   { id: 'estrelinha', nome: 'Estrelinha', bicho: 'unicornio', lema: 'Deixo brilhantes por onde passo.', corpo: 'trufa', pelo: '#ffffff', claro: '#ffd0e6', carro: '#ff8fc4', risca: '#8fe3ff', vel: 1, curva: 1.07, peso: .9 },
   { id: 'paginas', nome: 'Páginas', bicho: 'livro', lema: 'Esta corrida dava um livro.', corpo: 'salpico', pelo: '#2f6fd0', claro: '#fff8e6', carro: '#c2391f', risca: '#ffcf57', vel: 1.01, curva: 1.03, peso: 1 },
-  { id: 'sustos', nome: 'Apanha-Sustos', bicho: 'cacador', lema: 'Fantasmas? Cabem todos no frasco.', corpo: 'pantufa', pelo: '#ffc61a', claro: '#23262f', carro: '#1f8f86', risca: '#23262f', vel: 1.01, curva: 1.01, peso: 1.15 },
+  { id: 'sustos', nome: 'Apanha-Sustos', bicho: 'cacador', lema: 'Fantasmas? Cabem todos no frasco.', corpo: 'pantufa', pelo: '#c9960c', claro: '#23262f', carro: '#1f8f86', risca: '#23262f', vel: 1.01, curva: 1.01, peso: 1.15 },
   { id: 'cometa', nome: 'Cometa', bicho: 'astronauta', lema: 'Dei um salto e ainda não aterrei.', corpo: 'gelado', pelo: '#f6f8fc', claro: '#e8b083', carro: '#ff6a3d', risca: '#ffffff', vel: 1.02, curva: 1.02, peso: .95 },
 );
 const TURMA = (() => {
   const H = Math.PI / 2, T2 = Math.PI * 2;
   // so: a cabeça não leva a bola de base; olhos: a própria cabeça trata dos olhos
   const cabecas = ({ sph, cyl, rbox, lathe, cone, torus }) => ({
-    cacador: { so: true, olhos: true, f(a, c, two) { // fato de proteção amarelo com capuz e máscara de gás preta
-      const P = '#1c1e26';
+    cacador: { so: true, olhos: true, f(a, c, two) { // fato amarelo torrado com capuz, viseira escura e máscara de piloto de caça com o tubo só de um lado
+      const P = '#1c1e26', tubo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[1.16, -.42, .12], [1.3, -.66, .4], [1.08, -.82, .84], [.56, -.9, 1.12], [-.1, -1.02, 1.1]].map(v => new THREE.Vector3(...v))), 40, .115, 12);
       a('soft', sph(1.06, 32, 22), c.pelo, [-.1, .1, 0], [0, 0, 0], [1, 1.04, 1.02]); a('soft', lathe([[.72, -.55], [1.02, -.72], [1.1, -1.02], [.98, -1.2], [.6, -1.16]], 36), c.pelo, [-.06, 0, 0]);
-      a('rubber', torus(.74, .1), c.pelo, [.58, .1, 0], [0, H, 0], [1, 1.08, 1]); a('rubber', sph(.74, 28, 20), P, [.5, .08, 0], [0, 0, 0], [.72, 1.02, .96]);
-      two(e => { a('rubber', torus(.27, .065), '#3a3e4b', [.97, .28, e * .33], [0, H - e * .3, 0]); a('gloss', sph(.26, 20, 14), '#2c4a55', [.94, .28, e * .33], [0, -e * .3, 0], [.4, 1, 1]); a('glow', sph(.055, 10, 8), '#ffffff', [1.06, .38, e * .33 + .07]);
-        a('rubber', cyl(.2, .24, .34, 20), P, [.88, -.36, e * .52], [e * 1.05, 0, -.5]); a('metal', cyl(.25, .25, .13, 24), '#555b6b', [.96, -.44, e * .7], [e * 1.05, 0, -.5]); });
-      a('rubber', cyl(.24, .3, .3, 24), P, [1.05, -.22, 0], [0, 0, -H]); a('metal', cyl(.25, .25, .07, 24), '#555b6b', [1.22, -.22, 0], [0, 0, -H]); for (const z of [-.1, 0, .1]) a('rubber', rbox(.03, .26, .035, .01), P, [1.265, -.22, z]);
+      a('rubber', torus(.74, .1), c.pelo, [.58, .1, 0], [0, H, 0], [1, 1.08, 1]); a('rubber', sph(.74, 28, 20), P, [.48, .08, 0], [0, 0, 0], [.72, 1.02, .96]);
+      a('gloss', sph(.7, 30, 20), '#39424f', [.6, .36, 0], [0, 0, 0], [.74, .5, 1.04]); a('glaze', sph(.68, 30, 20), '#24506a', [.66, .36, 0], [0, 0, 0], [.74, .42, .98]); two(e => a('glow', sph(.07, 10, 8), '#ffffff', [1.11, .46, e * .25 + .05], [0, 0, 0], [.4, 1, 1.5]));
+      a('rubber', sph(.46, 24, 18), P, [.86, -.28, 0], [0, 0, -.2], [.95, .86, .86]); a('rubber', cyl(.2, .27, .26, 24), '#3a3e4b', [1.2, -.36, .04], [0, 0, -H - .2]); a('metal', cyl(.14, .14, .28, 20), '#8a93a5', [1.22, -.36, .04], [0, 0, -H - .2]);
+      a('rubber', tubo, '#3a3e4b'); for (let i = 1; i < 15; i++) { const t = i / 15, v = tubo.parameters.path.getPointAt(t), d = tubo.parameters.path.getTangentAt(t), m = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), d)); a('rubber', torus(.12, .028), P, [v.x, v.y, v.z], [m.x, m.y, m.z]); }
+      two(e => { a('rubber', rbox(.62, .11, .05, .02), '#3a3e4b', [.66, -.2, e * .6], [0, e * .75, .25]); a('metal', rbox(.12, .16, .07, .02), '#8a93a5', [.84, -.24, e * .47], [0, e * .9, .25]); });
     } },
     astronauta: { so: true, olhos: true, f(a, c, two) { // capacete branco, cara à vista e a viseira dourada levantada
       a('gloss', sph(1.16, 36, 26), c.pelo, [-.12, .14, 0], [0, 0, 0], [1, 1, 1.02]); a('metal', lathe([[.7, -.9], [.9, -.96], [.9, -1.12], [.68, -1.16]], 36), '#aeb9cb', [-.06, 0, 0]);
