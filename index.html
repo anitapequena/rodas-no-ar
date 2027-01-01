@@ -147,6 +147,16 @@ h2{font-size:26px;font-weight:900;font-style:italic;letter-spacing:-.02em;line-h
 #btPausa{position:absolute;top:calc(10px + var(--st));right:calc(14px + var(--sr));width:48px;height:48px;border:0;border-radius:15px;background:#141c3ad9;display:flex;gap:6px;align-items:center;justify-content:center}
 #btPausa i{width:6px;height:19px;border-radius:3px;background:#fff}
 @media (max-aspect-ratio:1/1){.relogio .placa{gap:9px;padding:3px 12px}#mapa{top:calc(66px + var(--st));right:calc(4px + var(--sr))}#poder{top:calc(76px + var(--st));left:calc(10px + var(--sl));max-width:182px}#escolha{align-items:flex-end;background:linear-gradient(#141c3a00 45%,#141c3a99)}#escolha .cartao{width:100%;margin:auto 0 0}#lista{grid-template-rows:auto auto;grid-auto-columns:92px}.pessoa canvas{width:64px!important}}
+.modo.muitos .fotos{grid-template-columns:1fr 1fr!important;grid-template-rows:1fr!important}.modo:disabled{cursor:default;border-color:#77809f}.modo:disabled .fotos{filter:grayscale(1) brightness(.6)}.modo:disabled:active{transform:none}
+@media (min-aspect-ratio:1/1){#modoLista{grid-template-columns:repeat(3,1fr)}}@media (max-aspect-ratio:1/1){.modo{height:min(25vh,230px)}}
+#multi{background:#141c3ab3}#multi .linha{flex-wrap:nowrap}#multi [hidden]{display:none!important}#multiInicio>div{display:flex;flex-wrap:wrap;gap:16px 34px;align-items:flex-end;margin-top:16px}#multi form>div{display:flex;gap:8px;margin-top:4px}#multi label{font-weight:700}
+#multi input,#multi select{border:2px solid var(--ink);border-radius:14px;background:#fff;color:var(--ink);padding:9px 13px;font:800 18px Rubik,system-ui,sans-serif;min-width:0;min-height:48px;-webkit-user-select:text;user-select:text}#multiCodigo{width:7.2em;letter-spacing:.12em}#multiNome{width:100%;margin-top:4px}#multi :disabled{opacity:.55}
+#multiSala{display:grid;gap:14px 22px;margin-top:10px}#multiSala>div{display:grid;gap:10px;min-width:0;align-content:start}#multiPlaca{background:var(--ink);color:#fff;border-radius:18px;padding:10px 16px;text-align:center}#multiCod{display:block;font-size:42px;font-weight:900;letter-spacing:.14em;line-height:1.1;color:var(--gema);margin-right:-.14em}#multiTempo.pouco{color:#ffb3a8;font-weight:700}
+#multiJog{list-style:none;padding:0;display:grid;gap:6px}#multiJog li{display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center;background:#fff;border-radius:14px;padding:2px 14px 2px 10px;min-height:46px;font-size:18px;font-weight:700}#multiJog .eu{background:var(--gema)}#multiJog .vago{grid-template-columns:1fr;background:none;border:2px dashed #b9b29f;color:#5f6684}#multiJog small{font-size:15px;font-weight:500}#multiJog span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#multiOnde{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center}#multiOnde img{width:96px;aspect-ratio:16/10;object-fit:cover;border-radius:10px;display:block}#multiPistaNome{font-weight:700}#multiMestre{display:grid;gap:6px}#multi select{font-size:16px;width:100%;min-height:44px;padding:6px 10px}
+#multiLista{display:grid;grid-auto-flow:column;grid-template-rows:auto auto;grid-auto-columns:76px;gap:6px;overflow-x:auto;touch-action:pan-x pan-y;padding-bottom:4px}#multiLista .pessoa{width:100%}#resLista .hora{font-size:16px;font-weight:700}#multiErro{min-height:1.4em;margin-top:8px;font-weight:700}
+@media (min-aspect-ratio:1/1){#multiSala{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}#multi .cartao{width:min(100%,820px)}}
+@media (min-aspect-ratio:1/1) and (max-height:430px){#multi .cartao{padding:10px 16px}#multi .linha .bt{min-height:44px;padding:8px 18px;font-size:16px}#multiSala{margin-top:6px}#multiSala>div{gap:7px}#multiPlaca{padding:5px 12px}#multiCod{font-size:32px}#multiOnde{grid-template-columns:1fr}#multiOnde img{display:none}#multiMestre{grid-template-columns:1.4fr 1fr}#multiLista{grid-template-rows:auto}#multiJog li{min-height:42px}#multiErro:empty{display:none}}
 @media (max-height:430px){#resultado .bt{padding:8px 14px;min-height:44px;font-size:16px}#resultado .menu{flex-wrap:nowrap}.cartao{padding:13px 16px}h2{font-size:22px}#titulo>div{gap:16px}#resLista{gap:4px;margin:8px 0}#lista{margin:6px 0}}
 @media (prefers-reduced-motion:reduce){#feito,.pop,#poder,#poder.azar,#tempo.pouco,#tempo.mais{animation:none}}
 </style>
@@ -201,6 +211,23 @@ h2{font-size:26px;font-weight:900;font-style:italic;letter-spacing:-.02em;line-h
   <div id="modoLista"></div>
 </div></section>
 
+<section class="ecra" id="multi" hidden><div class="cartao">
+  <div class="linha"><h2>Multiplayer</h2><button class="bt" id="multiVoltar" type="button">Voltar</button></div>
+  <div id="multiInicio">
+    <p>Cada pessoa joga no seu telemóvel ou tablet. Têm de estar todos no mesmo wi-fi de casa.</p>
+    <div><button class="bt sim" id="multiCriar" type="button">Criar sala</button>
+    <form id="multiForm"><label for="multiCodigo">Já te deram um código?</label><div><input id="multiCodigo" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="12345"><button class="bt" id="multiEntrar">Entrar</button></div></form></div>
+  </div>
+  <div id="multiSala" hidden>
+    <div><div id="multiPlaca"><p>Código da sala</p><b id="multiCod"></b><p id="multiTempo" role="status"></p></div>
+      <ul id="multiJog" aria-label="Quem está na sala"></ul>
+      <div id="multiOnde"><img id="multiImg" alt=""><p id="multiPistaNome"></p><div id="multiMestre"><select id="multiPista" aria-label="Pista"></select><select id="multiNivel" aria-label="Dificuldade"></select></div></div></div>
+    <div><label for="multiNome">O teu nome</label><input id="multiNome" maxlength="12" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
+      <div id="multiLista" role="group" aria-label="A tua personagem"></div><button class="bt sim" id="multiPronto" type="button">Estou pronto</button></div>
+  </div>
+  <p class="nota" id="multiErro" role="status"></p>
+</div></section>
+
 <section class="ecra" id="tacas" hidden><div>
   <div class="linha"><div><h2 id="tacaTitulo"></h2><p id="tacaPontos"></p></div><button class="bt" id="btTacasVoltar" type="button">Voltar</button></div>
   <ul id="circuitos" aria-label="Circuitos"></ul>
@@ -215,7 +242,7 @@ h2{font-size:26px;font-weight:900;font-style:italic;letter-spacing:-.02em;line-h
 </div></section>
 
 <section class="ecra" id="pausa" hidden><div class="cartao">
-  <h2>Pausa</h2><button class="bt sim" id="btContinuar" type="button">Continuar</button><button class="bt" id="btVista" type="button"></button><button class="bt" id="btReiniciar" type="button">Recomeçar</button><button class="bt" id="btSair" type="button">Sair da corrida</button>
+  <h2 id="pausaTit">Pausa</h2><button class="bt sim" id="btContinuar" type="button">Continuar</button><button class="bt" id="btVista" type="button"></button><button class="bt" id="btReiniciar" type="button">Recomeçar</button><button class="bt" id="btSair" type="button">Sair da corrida</button>
 </div></section>
 
 <section class="ecra" id="definicoes" hidden><div class="cartao">
@@ -239,6 +266,7 @@ h2{font-size:26px;font-weight:900;font-style:italic;letter-spacing:-.02em;line-h
 <script src="turma.js"></script><script src="carros.js"></script><script src="track.js"></script><script>progress(0.37)</script>
 <script src="niveis.js"></script><script src="pistas.js"></script><script src="mundos.js"></script><script src="pecas.js"></script><script src="mundos-pecas.js"></script><script src="escola-pecas.js"></script><script src="assombrado.js"></script>
 <script src="cena.js"></script><script>progress(0.41)</script>
+<script src="rede.js"></script><script src="multi.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
