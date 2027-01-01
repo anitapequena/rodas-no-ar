@@ -1,8 +1,8 @@
 'use strict';
 // Música gravada com instrumentos reais e efeitos em ficheiros (pasta som/). Ver ferramentas/som.py.
 const Sound = (() => {
-  const LOOPS = { corrida: 46.829268, menu: 33.103448, quarto: 51.2, ondas: 44.651163 }, FX = ['motor', 'derrapa', 'choque', 'loica', 'turbo', 'bolha', 'azeite', 'fermento', 'ervilhas', 'piao', 'queda', 'salto', 'aterra', 'clique', 'apanha', 'volta', 'conta', 'ja', 'vitoria', 'fim'];
-  const VOL = { clique: .35, conta: .6, ja: .7, apanha: .5, volta: .5, choque: .55, loica: .45, turbo: .6, bolha: .55, azeite: .6, fermento: .55, ervilhas: .5, piao: .5, queda: .5, salto: .4, aterra: .6, vitoria: .8, fim: .7 };
+  const LOOPS = { corrida: 46.829268, menu: 33.103448, quarto: 51.2, ondas: 44.651163 }, FX = ['motor', 'derrapa', 'choque', 'loica', 'foguete', 'mola', 'iman', 'despertador', 'encolhe', 'troca', 'bolha', 'azeite', 'fermento', 'ervilhas', 'piao', 'queda', 'salto', 'aterra', 'clique', 'apanha', 'volta', 'conta', 'ja', 'vitoria', 'fim'];
+  const VOL = { clique: .35, conta: .6, ja: .7, apanha: .5, volta: .5, choque: .55, loica: .45, foguete: .75, mola: .5, iman: .4, despertador: .4, encolhe: .45, troca: .55, bolha: .55, azeite: .6, fermento: .55, ervilhas: .5, piao: .5, queda: .5, salto: .4, aterra: .6, vitoria: .8, fim: .7 };
   const raw = {}, buf = {}, on = { music: true, fx: true };
   let ac, musicBus, fxBus, duck, eng, want = 'menu', playing = null, rate = 1;
   // Nada se descarrega antes de o menu aparecer; as músicas das corridas só quando vão tocar.

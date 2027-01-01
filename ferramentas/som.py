@@ -198,3 +198,10 @@ save('conta',cut(render('c',[(0,0,67,.3,115),(0,1,55,.3,100)],120,{0:12,1:47}),.
 f=[(0,67,.3),(.33,67,.3),(.66,67,.3),(1,71,.9),(2,69,.6),(2.66,71,.3),(3,74,2)]; 
 save('vitoria',cut(render('w',[(t,c,n+o,d,112) for t,n,d in f for c,o in((0,0),(1,-3 if n!=71 else -4),(1,-12))]+[(3,9,49,1,110)]+[(2+i*.125,9,38,.1,60+i*6) for i in range(8)],132,{0:56,1:61,9:0}),3.2))
 save('fim',cut(render('f',[(0,0,62,.7,100),(.8,0,61,.7,98),(1.6,0,60,.7,96),(2.4,0,59,2,94),(2.4,1,43,2,90)],132,{0:57,1:58}),2.6))
+# ---- presentes novos ----
+d=3.5; save('foguete',(sweepnoise(d,500,2600)*.8+band(noise(d),45,260)*3.2+.25*np.sin(2*np.pi*np.cumsum(np.linspace(140,300,int(d*SR)))/SR)*env(d,.1,9))*np.minimum(1,tt(d)/.06)*np.clip((d-tt(d))/.7,0,1))
+d=.7; t_=tt(d); save('mola',np.sin(2*np.pi*np.cumsum(230+520*(t_/d)**.6+46*np.sin(2*np.pi*17*t_))/SR)*env(d,.005,.28)+.3*modes(d,[880,1320],[9,14],[1,.5]))
+d=.9; t_=tt(d); save('iman',(np.sin(2*np.pi*np.cumsum(180+260*t_/d)/SR)+.5*np.sin(2*np.pi*2*np.cumsum(181+262*t_/d)/SR))*(.6+.4*np.sin(2*np.pi*22*t_))*env(d,.05,.35))
+d=1.0; t_=tt(d); save('despertador',modes(d,[2100,2630,4200],[3,4,7],[1,.8,.3])*(np.sin(2*np.pi*13*t_)>-.2)*np.clip((d-t_)/.3,0,1))
+d=.8; t_=tt(d); save('encolhe',np.sin(2*np.pi*np.cumsum(1500*np.exp(-t_*3.2)+120*np.sin(2*np.pi*9*t_))/SR)*env(d,.01,.4))
+d=.7; save('troca',sweepnoise(d,400,3200)*env(d,.16,.13)+np.roll(sweepnoise(d,3200,400)*env(d,.16,.13),int(.2*SR))+.25*modes(d,[784,1175],[7,7],[1,1]))

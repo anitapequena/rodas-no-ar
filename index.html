@@ -91,7 +91,7 @@ h2{font-size:26px;font-weight:900;font-style:italic;letter-spacing:-.02em;line-h
 #percurso .depois{color:#c3cae0}#percurso .depois img{filter:saturate(.45) brightness(.62)}
 #percurso .breve{color:#9aa3c2}#percurso .breve img{filter:grayscale(1) brightness(.42)}
 #percurso .feita img{filter:brightness(.8)}
-@media (min-aspect-ratio:1/1){#tacas>div{grid-template-columns:1fr;gap:9px}#palco{aspect-ratio:auto;height:clamp(118px,calc(100vh - 272px),420px)}#percurso div{aspect-ratio:16/6}#percurso li{font-size:14px}}
+@media (min-aspect-ratio:1/1){#tacas>div{grid-template-columns:1fr;gap:9px}#palco{aspect-ratio:auto;height:clamp(118px,calc(100vh - 272px),420px)}#percurso div{aspect-ratio:16/6}#percurso li{font-size:14px}#tacas>div{position:relative}#tacas .niveis{position:absolute;top:0;right:124px;width:min(44%,330px)}}
 @media (min-aspect-ratio:1/1){#splash>div,#titulo{align-items:flex-start;padding-left:calc(34px + env(safe-area-inset-left));padding-right:50vw}#splash{background:linear-gradient(90deg,#141c3aa0,#141c3a00 60%)}#titulo{background:linear-gradient(90deg,#141c3a90,#141c3a00 60%)}}
 .nota{font-size:15px;color:#4a5175}
 #resNota{text-align:center;margin-bottom:10px}#resNota:empty{display:none}
@@ -116,26 +116,25 @@ h2{font-size:26px;font-weight:900;font-style:italic;letter-spacing:-.02em;line-h
 #aviso{position:absolute;left:0;right:0;top:24%;text-align:center;font-weight:900;font-size:clamp(34px,8vmin,62px);line-height:1;-webkit-text-stroke:.18em var(--ink);paint-order:stroke fill}
 .pop{animation:pop .28s cubic-bezier(.2,1.7,.4,1)}@keyframes pop{from{transform:scale(.4)}}
 #comandos{position:absolute;inset:0;touch-action:none}
-#stick,#pedal,#poder{position:absolute;border-radius:50%}
+#stick,#pedal{position:absolute;border-radius:50%}
 #stick{left:calc(44px + var(--sl));bottom:calc(24px + var(--sb));width:134px;height:134px;background:#0b112a66;border:3px solid #ffffff8c;pointer-events:none}
 #stick::before{content:"";position:absolute;inset:14px;border-radius:50%;border:2px dashed #ffffff40}
 #knob{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px;border-radius:50%;background:radial-gradient(circle at 38% 30%,#fff,#d9deea 60%,#aeb6ca);box-shadow:0 5px 12px #0007}
 #stick.on{border-color:#fff}
 #pedal{right:calc(26px + var(--sr));bottom:calc(24px + var(--sb));width:112px;height:112px;background:radial-gradient(circle at 40% 30%,#ff6a4f,#e8301c 62%,#b51d0c);border:4px solid #fff;color:#fff;display:grid;place-items:center;font-weight:900;font-style:italic;font-size:17px;pointer-events:none;box-shadow:0 7px 18px #0006;transition:transform .08s}
 #pedal.on{transform:scale(.9);filter:brightness(1.12)}
-#poder{right:calc(118px + var(--sr));bottom:calc(112px + var(--sb));width:78px;height:78px;border:3px solid #ffffff73;background:#0b112a66;padding:0;touch-action:none}
-#poder canvas{width:70px;height:70px;display:block;margin:auto}
-#poder.cheio{border:4px solid #fff;background:var(--gema);animation:pop .28s;box-shadow:0 5px 16px #0006}
-.trocado #stick{left:auto;right:calc(30px + var(--sr))}.trocado #pedal{right:auto;left:calc(26px + var(--sl))}.trocado #poder{right:auto;left:calc(118px + var(--sl))}
+#poder{position:absolute;top:calc(64px + var(--st));left:calc(14px + var(--sl));display:flex;gap:8px;align-items:center;background:#141c3ad9;border-radius:16px;padding:4px 14px 4px 6px;font-weight:700;font-size:16px;animation:pop .28s}#poder[hidden]{display:none}#poder canvas{width:50px;height:50px;display:block}#poder i{display:block;height:6px;border-radius:3px;background:var(--gema);transform-origin:left;transform:scaleX(var(--v,1));margin-top:5px}
+.niveis{display:grid;grid-template-columns:repeat(3,1fr);background:#0b112a22;border-radius:14px;padding:4px;gap:4px}.niveis label{position:relative;display:grid}.niveis input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;margin:0}.niveis span{display:grid;place-items:center;min-height:44px;border-radius:11px;font-weight:700;font-size:16px}.niveis input:checked+span{background:var(--gema);color:var(--ink)}.niveis input:focus-visible+span{outline:3px solid currentColor}#tacas .niveis{background:#ffffff1f}
+.trocado #stick{left:auto;right:calc(30px + var(--sr))}.trocado #pedal{right:auto;left:calc(26px + var(--sl))}
 #dicas{position:absolute;inset:0;pointer-events:none;font-weight:700;color:#fff;text-align:center;text-shadow:0 1px 6px #000c}
 #dicas p{position:absolute;bottom:calc(172px + var(--sb));width:190px}
 #dicas p:first-child{left:calc(4px + var(--sl))}#dicas p:last-child{right:calc(0px + var(--sr));bottom:calc(200px + var(--sb));width:170px}
 .trocado #dicas p:first-child{left:auto;right:4px}.trocado #dicas p:last-child{right:auto;left:0}
 #btPausa{position:absolute;top:calc(10px + var(--st));right:calc(14px + var(--sr));width:48px;height:48px;border:0;border-radius:15px;background:#141c3ad9;display:flex;gap:6px;align-items:center;justify-content:center}
 #btPausa i{width:6px;height:19px;border-radius:3px;background:#fff}
-@media (max-aspect-ratio:1/1){#escolha{align-items:flex-end;background:linear-gradient(#141c3a00 45%,#141c3a99)}#escolha .cartao{width:100%;margin:auto 0 0}#lista{grid-template-columns:repeat(3,1fr)}.pessoa canvas{width:64px!important}}
+@media (max-aspect-ratio:1/1){#poder{top:calc(104px + var(--st))}#escolha{align-items:flex-end;background:linear-gradient(#141c3a00 45%,#141c3a99)}#escolha .cartao{width:100%;margin:auto 0 0}#lista{grid-template-columns:repeat(3,1fr)}.pessoa canvas{width:64px!important}}
 @media (max-height:430px){.cartao{padding:13px 16px}h2{font-size:22px}#titulo>div{gap:16px}#resLista{gap:4px;margin:8px 0}#lista{margin:6px 0}}
-@media (prefers-reduced-motion:reduce){.pop,#poder.cheio{animation:none}}
+@media (prefers-reduced-motion:reduce){.pop,#poder{animation:none}}
 </style>
 </head>
 <body>
@@ -150,13 +149,13 @@ h2{font-size:26px;font-weight:900;font-style:italic;letter-spacing:-.02em;line-h
 <div id="hud" hidden>
   <div class="placa"><span id="pos">1º</span><span>Volta <span id="volta">1/3</span></span></div>
   <canvas id="mapa" width="240" height="168" aria-hidden="true"></canvas>
+  <div id="poder" hidden><canvas id="poderCv" width="192" height="192"></canvas><div><span id="poderNome"></span><i></i></div></div>
   <div id="aviso" role="status"></div>
 </div>
 <div id="comandos" hidden>
   <div id="stick"><div id="knob"></div></div>
   <div id="pedal">Acelera</div>
   <div id="dicas" hidden><p id="dica1">Aponta para onde queres ir</p><p>Carrega para acelerar</p></div>
-  <button id="poder" type="button" aria-label="Sem poder"><canvas id="poderCv" width="192" height="192"></canvas></button>
   <button id="btPausa" type="button" aria-label="Pausa"><i></i><i></i></button>
 </div>
 
@@ -180,6 +179,7 @@ h2{font-size:26px;font-weight:900;font-style:italic;letter-spacing:-.02em;line-h
   <div class="linha"><div><h2 id="tacaTitulo"></h2><p id="tacaPontos"></p></div><button class="bt" id="btTacasVoltar" type="button">Voltar</button></div>
   <ul id="circuitos" aria-label="Circuitos"></ul>
   <div id="palco"><img id="heroi" alt=""><div><div><h3 id="heroiNome"></h3><p id="heroiInfo"></p></div><button class="bt sim" id="btCorrer" type="button">Correr</button></div></div>
+  <div class="niveis" data-onde="taca" role="radiogroup" aria-label="Dificuldade"></div>
   <ol id="percurso" aria-label="Pistas do circuito"></ol>
 </div></section>
 
@@ -197,14 +197,13 @@ h2{font-size:26px;font-weight:900;font-style:italic;letter-spacing:-.02em;line-h
   <label class="op">Música<input type="checkbox" id="musica" role="switch"></label>
   <label class="op">Efeitos e motor<input type="checkbox" id="efeitos" role="switch"></label>
   <label class="op">Ver de trás do carro<input type="checkbox" id="visao" role="switch"></label>
-  <p class="nota">A vista de trás está em teste, só na mesa do almoço. O joystick vira para a esquerda e para a direita.</p>
-  <label class="op">Ajuda na condução<input type="checkbox" id="ajuda" role="switch"></label>
+  <p class="op" id="lNivel">Dificuldade</p><div class="niveis" data-onde="def" role="radiogroup" aria-labelledby="lNivel"></div><p class="nota nivelNota"></p>
   <label class="op">Trocar os lados dos comandos<input type="checkbox" id="trocar" role="switch"></label>
   <p class="nota">Não ouves nada? Vê se o telemóvel está em silêncio.</p>
   <div class="bloco linha"><span id="versao"></span><button class="bt sim" id="btAtualizar" type="button">Procurar atualizações</button></div>
   <p class="nota" id="updMsg" role="status"></p>
   <p class="nota" id="instalar">Para instalar no iPhone, abre esta página no Safari, toca em Partilhar e escolhe “Adicionar ao ecrã principal”. Depois abre o jogo uma vez pelo ícone, com internet, e passa a funcionar offline.</p>
-  <p class="nota">Na vista de cima, o joystick aponta para onde queres ir. O botão vermelho acelera. Larga o acelerador para abrandar. O botão redondo por cima usa o poder que apanhaste.</p>
+  <p class="nota">Na vista de cima, o joystick aponta para onde queres ir. Na vista de trás, vira para os lados. O botão vermelho acelera. Larga o acelerador para abrandar. Os presentes atuam logo que os apanhas.</p>
 </div></section>
 
 <script src="version.js"></script><script>progress(0.1)</script>

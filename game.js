@@ -4,7 +4,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + 
 const angDiff = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
 const PONTOS = [10, 6, 3, 1], BASE = 375, RAIO = 21;
 const KEY = 'rodas-no-ar';
-const save = Object.assign({ nome: '', quem: 'faisca', visao: 'cima', ajuda: true, trocar: false, musica: true, efeitos: true, rec: {}, taca: {}, faixa: -1 }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
+const save = Object.assign({ nome: '', quem: 'faisca', visao: 'cima', nivel: 'normal', trocar: false, musica: true, efeitos: true, rec: {}, taca: {}, faixa: -1 }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
+if (!['facil', 'normal', 'avancado'].includes(save.nivel)) save.nivel = 'normal';
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch {} };
 Sound.on.music = save.musica; Sound.on.fx = save.efeitos;
 
@@ -12,7 +13,14 @@ let T = null, circ = CIRCUITOS[0], taca = null, race = null, paused = false, scr
 const input = { on: false, jx: 0, jy: 0, gas: false, kl: false, kr: false, kg: false, kb: false };
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const canvas = $('jogo'), box = { W: 0, H: 0 };
-const atras = () => save.visao === 'tras' && !!(T && T.def.pov);
+const atras = () => save.visao === 'tras';
+// Dificuldade: quanto o jogo ajuda a conduzir, quão vivo é o volante e quão depressa andam os outros.
+const NIVEIS = {
+  facil: { nome: 'Fácil', nota: 'O carro segue a pista quase sozinho e os adversários andam devagar.', ajuda: 1, vira: 2.5, fora: .82, rival: -.1, alcance: -.34, azar: .6 },
+  normal: { nome: 'Normal', nota: 'Uma ajuda leve nas curvas e adversários à altura.', ajuda: .5, vira: 2.7, fora: .7, rival: -.035, alcance: -.24, azar: .85 },
+  avancado: { nome: 'Avançado', nota: 'Sem ajuda, volante mais sensível e adversários rápidos.', ajuda: 0, vira: 3.3, fora: .62, rival: .035, alcance: -.14, azar: 1 },
+};
+const nivel = () => NIVEIS[save.nivel], recId = d => d.id + '-2-' + save.nivel, tacaId = c => c.id + '-2-' + save.nivel;
 function loadTrack(def) { if (T && T.def === def) return; T = buildTrack(def); View.load(T); }
 
 /* ---------- corrida ---------- */
@@ -22,53 +30,65 @@ function newRace(demo) {
   const others = !demo && taca ? taca.rivais : PERSONAGENS.filter(p => p !== me).sort(() => Math.random() - .5).slice(0, 3);
   const grid = demo ? [me, ...others] : [...others, me];
   race = {
-    demo, t: 0, count: demo ? 0 : 3.6, beep: 4, done: 0, endT: 0, parts: [], skids: [], peas: [], oils: [], msgT: 0,
+    demo, t: 0, count: demo ? 0 : 3.6, beep: 4, done: 0, endT: 0, parts: [], skids: [], peas: [], oils: [],
     cars: grid.map((ch, i) => {
       const prog = -70 - i * 62, p = T.at(prog, i % 2 ? 42 : -42);
       return { ch, me: !demo && ch === me, nome: !demo && ch === me ? (save.nome || ch.nome) : ch.nome, x: p.x, y: p.y, a: p.a, vx: 0, vy: 0, steer: 0, prog, cut: null,
-        spin: 0, boost: 0, shield: 0, big: 0, size: 1, item: null, itemT: 0, fall: 0, inv: 0, lost: 0, h: 0, vh: 0, pitch: 0, air: false, stuck: 0, slip: 0, wrong: 0, bump: 0, end: 0, lap: 0,
+        spin: 0, boost: 0, shield: 0, big: 0, size: 1, rocket: 0, slow: 0, small: 0, magnet: 0, glide: 0, pw: null, got: 0, base: 0, onR: false, sx: 0, fall: 0, inv: 0, lost: 0, h: 0, vh: 0, pitch: 0, air: false, stuck: 0, slip: 0, wrong: 0, bump: 0, end: 0, lap: 0,
         seed: Math.random() * 99, want: -1, decided: -1, pace: 1, skill: [.925, .9, .875, .9][i] };
     }),
     boxes: T.def.caixas.flatMap(f => [-50, 0, 50].map(l => ({ ...T.at(f * T.L, l), off: 0 }))),
-    movers: T.def.moveis.map(m => { if (m.orbita) return { ...m, x: 0, y: 0, vx: 0, vy: 0, roll: 0, a: 0 }; const dx = m.b[0] - m.a[0], dy = m.b[1] - m.a[1], len = Math.hypot(dx, dy); return { ...m, len, ux: dx / len, uy: dy / len, x: m.a[0], y: m.a[1], vx: 0, vy: 0, roll: 0 }; }),
+    movers: T.movers.map(m => { if (m.orbita) return { ...m, x: 0, y: 0, vx: 0, vy: 0, roll: 0, a: 0 }; const dx = m.b[0] - m.a[0], dy = m.b[1] - m.a[1], len = Math.hypot(dx, dy); return { ...m, len, ux: dx / len, uy: dy / len, x: m.a[0], y: m.a[1], vx: 0, vy: 0, roll: 0 }; }),
     ants: Array.from({ length: T.def.formigas ? T.def.formigas.n : 0 }, (_, i) => ({ k: i / T.def.formigas.n, x: 0, y: 0, a: 0, hop: 0, jump: 0 })),
   };
   stepWorld(0);
 }
 const alive = c => c.fall <= 0;
 function hit(c) {
-  if (c.inv > 0 || c.big > 0 || c.spin > 0 || !alive(c)) return;
+  if (c.inv > 0 || c.big > 0 || c.rocket > 0 || c.spin > 0 || !alive(c)) return;
   if (c.shield > 0) { c.shield = 0; c.inv = .6; burst(c.x, c.y, '#9be3ff', 12); if (c.me) Sound.fx('bolha'); return; }
-  c.spin = .95; c.inv = 1.9; burst(c.x, c.y, '#fff3c4', 8); if (c.me) { Sound.fx('piao'); shake = .5; }
+  c.spin = .95 * (c.me ? nivel().azar : 1); c.inv = c.spin + 1; burst(c.x, c.y, '#fff3c4', 8); if (c.me) { Sound.fx('piao'); shake = .5; }
 }
 function burst(x, y, col, n, sp = 150) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = sp * (.3 + Math.random()); race.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 2 + Math.random() * 5, col, t: .5 + Math.random() * .3 }); } if (race.parts.length > 220) race.parts.splice(0, race.parts.length - 220); }
 function respawn(c) {
   const p = T.at(c.prog);
-  Object.assign(c, { x: p.x, y: p.y, a: p.a, vx: p.tx * 120, vy: p.ty * 120, spin: 0, boost: 0, lost: 0, stuck: 0, h: 0, vh: 0, air: false, inv: 1.8, cut: null, want: -1, fall: 0 });
+  Object.assign(c, { x: p.x, y: p.y, a: p.a, vx: p.tx * 120, vy: p.ty * 120, spin: 0, boost: 0, rocket: 0, glide: 0, onR: false, sx: 0, lost: 0, stuck: 0, h: p.e, base: p.e, vh: 0, air: false, inv: 1.8, cut: null, want: -1, fall: 0 });
 }
 function rank() { return [...race.cars].sort((a, b) => (a.end || 1e9) - (b.end || 1e9) || b.prog - a.prog); }
 
+// Os presentes atuam logo que se apanham. Quem vai atrás recebe coisas melhores e nunca sai um que não servisse de nada.
+const SORTE = { // pesos do 1.º ao 4.º lugar
+  pimenta: [1, 3, 4, 6], bolha: [4, 2, 1, 1], azeite: [5, 3, 1, 0], fermento: [1, 2, 3, 4], ervilhas: [0, 4, 4, 2],
+  mola: [3, 3, 3, 2], iman: [0, 3, 3, 3], despertador: [1, 2, 3, 4], pocao: [0, 2, 3, 3], troca: [0, 1, 2, 2],
+};
 function givePower(c) {
-  const pos = rank().indexOf(c), w = [
-    { pimenta: 2, bolha: 4, azeite: 5, fermento: 0, ervilhas: 1 }, { pimenta: 3, bolha: 2, azeite: 3, fermento: 1, ervilhas: 4 },
-    { pimenta: 4, bolha: 2, azeite: 1, fermento: 3, ervilhas: 4 }, { pimenta: 5, bolha: 1, azeite: 0, fermento: 5, ervilhas: 3 }][pos];
-  let n = Math.random() * Object.values(w).reduce((a, b) => a + b);
-  for (const k in w) if ((n -= w[k]) < 0) { c.item = k; break; }
-  c.itemT = 1 + Math.random() * 3.5;
+  const order = rank(), pos = order.indexOf(c), front = order[pos - 1], gap = front ? front.prog - c.prog : 1e9, behind = order[pos + 1], w = {};
+  for (const k in SORTE) w[k] = SORTE[k][pos];
+  if (gap > 1000) w.ervilhas = 0; if (gap > 1500 || gap < 60 || (front && (front.end || !alive(front) || front.rocket > 0 || front.cut !== null)) || c.cut !== null) w.troca = 0; if (gap > 2600) w.iman = 0;
+  if (front && front.end) w.ervilhas = w.iman = w.pocao = 0; if (!behind || c.prog - behind.prog > 1400) w.azeite *= .3;
+  if (!c.me) { w.troca = 0; w.despertador *= save.nivel === 'facil' ? 0 : .4; w.pocao *= save.nivel === 'facil' ? .2 : .6; w.pimenta *= .6; }
+  if (c.last) w[c.last] *= .25;
+  let n = Math.random() * Object.values(w).reduce((a, b) => a + b), k = 'bolha'; for (const q in w) if ((n -= w[q]) < 0) { k = q; break; }
+  applyPower(c, k);
 }
-function usePower(c) {
-  const k = c.item; if (!k || !alive(c) || c.spin > 0 || race.count > 0) return;
-  c.item = null; if (c.me) Sound.fx(k === 'pimenta' ? 'turbo' : k);
-  const cs = Math.cos(c.a), sn = Math.sin(c.a);
-  if (k === 'pimenta') c.boost = 1.7;
-  if (k === 'bolha') c.shield = 9;
-  if (k === 'fermento') c.big = 5;
-  if (k === 'azeite') race.oils.push({ x: c.x - cs * 62, y: c.y - sn * 62, r: 38, t: 14, own: c, safe: .8 });
-  if (k === 'ervilhas') for (const d of [-.13, 0, .13]) { const v = Math.hypot(c.vx, c.vy) + 330; race.peas.push({ x: c.x + cs * 36, y: c.y + sn * 36, vx: Math.cos(c.a + d) * v, vy: Math.sin(c.a + d) * v, t: 1.5, own: c }); }
+function applyPower(c, k) {
+  c.last = k; c.got = .8; const cs = Math.cos(c.a), sn = Math.sin(c.a), D = PODERES[k].dur, order = rank(), pos = order.indexOf(c);
+  const hurt = (o, key, t, txt) => { if (o === c || o.end || !alive(o) || o.rocket > 0) return; if (o.shield > 0) { o.shield = 0; burst(o.x, o.y, '#9be3ff', 12); return; } o[key] = t * (o.me ? nivel().azar * .6 : 1); burst(o.x, o.y, PODERES[k].cor, 12); if (o.me) { Sound.fx('piao'); say(txt, 1); } };
+  if (k === 'pimenta') { c.rocket = D; c.spin = c.slow = c.small = c.slip = 0; c.want = -1; if (c.me) shake = .35; }
+  if (k === 'bolha') c.shield = D;
+  if (k === 'fermento') { c.big = D; c.small = 0; }
+  if (k === 'iman') c.magnet = D;
+  if (k === 'mola') { c.h = Math.max(c.h, c.base) + 1; c.vh = 330; c.air = true; c.glide = 1.6; burst(c.x, c.y, PODERES[k].cor, 12); }
+  if (k === 'azeite') for (const [b, l] of [[70, -34], [100, 30]]) race.oils.push({ x: c.x - cs * b - sn * l, y: c.y - sn * b + cs * l, h: c.base, r: 36, t: 14, own: c, safe: .9 });
+  if (k === 'ervilhas') for (const d of [-26, 0, 26]) race.peas.push({ prog: c.prog + 40, lane: clamp(T.project(c.x, c.y, c.prog).lane + d, -80, 80), v: Math.hypot(c.vx, c.vy) + 340, x: c.x + cs * 40, y: c.y + sn * 40, h: c.base, t: 2.6, own: c });
+  if (k === 'despertador') for (const o of race.cars) hurt(o, 'slow', D, 'Ficaste em câmara lenta!');
+  if (k === 'pocao') order.slice(0, pos).forEach(o => hurt(o, 'small', D, 'Encolheram-te!'));
+  if (k === 'troca') { const o = order[pos - 1]; if (o) { burst(o.x, o.y, PODERES[k].cor, 14); for (const q of ['x', 'y', 'a', 'vx', 'vy', 'prog', 'cut', 'h', 'vh', 'air', 'base', 'onR']) [c[q], o[q]] = [o[q], c[q]]; c.inv = o.inv = .8; burst(o.x, o.y, PODERES[k].cor, 14); if (o.me) say('Trocaram de lugar contigo!', 1); } }
+  if (c.me) { c.pw = { k, t: Math.max(1.8, D), max: Math.max(1.8, D) }; Sound.fx(PODERES[k].som); say(PODERES[k].nome, 1); }
 }
 
 function surface(c) {
-  let sp = .68, grip = 8, road = false;
+  let sp = c.me ? nivel().fora : .7, grip = 8, road = false;
   const m = T.project(c.x, c.y, c.prog);
   if (c.cut !== null) {
     const k = T.cuts[c.cut], q = cutPos(k, c.x, c.y), t = clamp(q.d / k.len, 0, 1), base = Math.floor(c.prog / T.L) * T.L;
@@ -89,12 +109,12 @@ function surface(c) {
   return { sp, grip, road, dist: m.dist, lane: m.lane };
 }
 
-function think(c, dt) {
-  const v = Math.hypot(c.vx, c.vy), look = 95 + v * .3, s = ((c.prog % T.L) + T.L) % T.L;
-  let lane = Math.sin(race.t * .55 + c.seed) * 42, tgt = null;
+// Escolhe o ponto para onde o carro deve olhar. Serve os adversários, o foguete picante e as molas.
+function route(c, look, lane, always) {
+  const s = ((c.prog % T.L) + T.L) % T.L; let tgt = null;
   T.cuts.forEach((k, i) => {
     const d = k.sIn - s;
-    if (d > 0 && d < 300 && c.decided !== i) { c.decided = i; c.want = Math.random() < k.ia ? i : -1; }
+    if (d > 0 && d < 300 && (c.decided !== i || always)) { c.decided = i; c.want = always || Math.random() < k.ia ? i : -1; }
     if (d > 400 || d < -400) { if (c.decided === i) c.decided = -1; }
     if ((c.want === i && d < 60 && d > -240) || c.cut === i) {
       const q = cutPos(k, c.x, c.y), e = q.d + look * .8;
@@ -102,86 +122,113 @@ function think(c, dt) {
     }
   });
   if (c.cut === null && c.want >= 0 && s > T.cuts[c.want].sIn + 240) c.want = -1;
+  return tgt || T.at(c.prog + look, lane);
+}
+// Foguete: conduz sozinho, mete pelo atalho se houver um por perto e cola-se à linha.
+function rocket(c) {
+  const v = Math.hypot(c.vx, c.vy), g = route(c, 70 + v * .22, 0, c.rocket > 0), d = angDiff(Math.atan2(g.y - c.y, g.x - c.x), c.a);
+  return { steer: clamp(d * 5, -2, 2), gas: true, auto: true };
+}
+function think(c, dt) {
+  const v = Math.hypot(c.vx, c.vy), look = 95 + v * .3;
+  let lane = Math.sin(race.t * .55 + c.seed) * 42;
   // desvia-se do que está à frente
   const cs = Math.cos(c.a), sn = Math.sin(c.a);
-  for (const o of [...race.movers, ...race.oils, ...T.def.pocas]) {
+  for (const o of [...race.movers, ...race.oils, ...T.pocas]) {
     const dx = o.x - c.x, dy = o.y - c.y, f = dx * cs + dy * sn, l = -dx * sn + dy * cs;
     if (f > 0 && f < 230 && Math.abs(l) < o.r + 30) { const here = T.project(o.x, o.y, c.prog, 40, 320).lane; lane = here > 0 ? here - o.r - 42 : here + o.r + 42; }
   }
-  tgt = tgt || T.at(c.prog + look, clamp(lane, -62, 62));
-  const d = angDiff(Math.atan2(tgt.y - c.y, tgt.x - c.x), c.a);
-  const ref = race.cars.find(o => o.me) || rank()[1];
-  c.pace = c.end ? .8 : race.demo ? .95 : c.me ? 1 : c.skill - (atras() ? .05 : 0) + clamp((ref.prog - c.prog) / 3200, atras() ? -.3 : -.2, .1);
-  if (c.item && (c.itemT -= dt) < 0) { if (c.item !== 'pimenta' || Math.abs(d) < .15) usePower(c); }
+  const tgt = route(c, look, clamp(lane, -62, 62), false), d = angDiff(Math.atan2(tgt.y - c.y, tgt.x - c.x), c.a);
+  const ref = race.cars.find(o => o.me) || rank()[1], n = nivel();
+  c.pace = c.end ? .8 : c.me ? 1 : c.skill + n.rival + clamp((ref.prog - c.prog) / 3200, n.alcance, .1);
   return { steer: clamp(d * 3.2, -1, 1), brake: Math.abs(d) > 1 && v > 210 };
 }
 
 // O joystick aponta para onde se quer ir no ecrã; o carro vira sozinho até lá.
-function drive(c) {
-  const gas = input.gas || input.kg, key = (input.kr ? 1 : 0) - (input.kl ? 1 : 0), v = Math.hypot(c.vx, c.vy);
-  if (key) return { steer: key, gas, brake: input.kb };
-  const road = T.at(c.prog + 70 + v * .22, 0), along = Math.atan2(road.y - c.y, road.x - c.x);
-  if (!input.on) return { steer: save.ajuda && gas && c.cut === null && Math.abs(angDiff(along, c.a)) < .8 ? clamp(angDiff(along, c.a) * 1.6, -.6, .6) : 0, gas, brake: input.kb };
-  const road2 = angDiff(along, c.a);
-  if (atras()) { // vista de trás: o joystick é um volante, só conta para os lados
-    const x = clamp(input.jx / 46, -1, 1), s = Math.abs(x) < .15 ? 0 : Math.sign(x) * (Math.abs(x) - .15) / .85, on = save.ajuda && c.cut === null, help = on ? clamp(road2 * 1.5, -.6, .6) * (1 - Math.abs(s) * .7) : 0;
-    const hold = on && s * road2 < 0 ? clamp(1.9 - Math.abs(road2) * 1.7, 0, 1) : 1; // com ajuda, não deixa virar as costas à pista
-    return { steer: clamp(s * .8 * hold + help, -1, 1), gas, brake: input.kb, sharp: Math.abs(s) * .6 };
+// "ajuda" vem da dificuldade: 1 mantém o carro na pista, 0 deixa tudo nas mãos de quem joga.
+function drive(c, dt) {
+  const N = nivel(), gas = input.gas || input.kg, key = (input.kr ? 1 : 0) - (input.kl ? 1 : 0), v = Math.hypot(c.vx, c.vy), help = c.cut === null ? N.ajuda : N.ajuda * .5;
+  const k = c.cut === null ? null : T.cuts[c.cut], q = k && cutPos(k, c.x, c.y).d + 110, road = k ? q < k.len ? { x: k.a[0] + k.ux * q, y: k.a[1] + k.uy * q } : T.at(k.sOut + 90) : T.at(c.prog + 75 + v * .24, 0);
+  const off = angDiff(Math.atan2(road.y - c.y, road.x - c.x), c.a), out = { gas, brake: input.kb };
+  const lateral = input.on && atras() ? clamp(input.jx / 50, -1, 1) : key;
+  if (!input.on || atras() || key) { // volante: só conta para os lados, suave perto do centro
+    const x = Math.abs(lateral) < .12 ? 0 : Math.sign(lateral) * (Math.abs(lateral) - .12) / .88, want = Math.sign(x) * Math.abs(x) ** (N.ajuda ? 1.6 : 1.35);
+    c.sx += (want - c.sx) * Math.min(1, dt * (Math.abs(want) < Math.abs(c.sx) ? 14 : 9)); const s = c.sx;
+    // a ajuda puxa para a pista e perde força à medida que se vira de propósito; nunca deixa dar meia-volta sem querer
+    const pull = help && gas ? clamp(off * (1.2 + help * 1.4), -help, help) * (1 - Math.abs(s) * (.85 - help * .35)) : 0, hold = help && s * off < 0 ? clamp(1.25 + (1 - help) * .9 - Math.abs(off) * (1.2 + help), 0, 1) : 1;
+    return { ...out, steer: clamp(s * (1 - help * .3) * hold + pull, -1, 1), sharp: Math.abs(s) * .5 };
   }
-  let want = Math.atan2(input.jy, input.jx);
-  const off = angDiff(along, want); // ajuda: puxa um pouco para dentro da pista quando a direção é quase a dela
-  if (save.ajuda && c.cut === null && Math.abs(off) < .85) want += off * .45;
-  const d = angDiff(want, c.a);
-  return { steer: clamp(d * 3.4, -1, 1), gas, brake: input.kb, sharp: Math.abs(d) };
+  // vista de cima: o joystick aponta para onde se quer ir no ecrã
+  const aim = Math.atan2(input.jy, input.jx); c.aim = c.aim === undefined || !c.aimOn ? aim : c.aim + angDiff(aim, c.aim) * Math.min(1, dt * 14); c.aimOn = true;
+  let d = angDiff(c.aim, c.a); const gap = angDiff(off, d); // distância entre o que se pede e o que a pista pede
+  if (help && Math.abs(gap) < .6 + help * .9) d += gap * help * .85;
+  return { ...out, steer: clamp(d * (N.ajuda ? 2.1 : 2.6), -1, 1), sharp: Math.abs(d) };
 }
 function stepCar(c, dt) {
-  for (const k of ['spin', 'boost', 'shield', 'big', 'inv', 'slip', 'bump']) if (c[k] > 0) c[k] = Math.max(0, c[k] - dt);
-  c.size += ((c.big > 0 ? 1.65 : 1) - c.size) * Math.min(1, dt * 9);
+  if (!input.on) c.aimOn = false;
+  for (const k of ['spin', 'boost', 'shield', 'big', 'inv', 'slip', 'bump', 'rocket', 'slow', 'small', 'magnet', 'got', 'glide']) if (c[k] > 0) c[k] = Math.max(0, c[k] - dt);
+  if (c.pw && (c.pw.t -= dt) <= 0) c.pw = null;
+  c.size += ((c.big > 0 ? 1.65 : c.small > 0 ? .6 : 1) - c.size) * Math.min(1, dt * 9);
   if (c.fall > 0) { c.fall -= dt; c.x += c.vx * dt * .5; c.y += c.vy * dt * .5; if (c.fall <= 0) respawn(c); return; }
   if (race.count > 0) return;
-  const cmd = c.me && !c.end ? drive(c) : think(c, dt);
+  if (c.rocket > 0 && c.cut !== null) c.rocket = Math.max(c.rocket, .3); // não larga o volante a meio de um atalho
+  const fly = c.rocket > 0 || (c.glide > 0 && c.air), cmd = fly ? rocket(c) : c.me && !c.end ? drive(c, dt) : think(c, dt);
   const s = surface(c);
-  c.steer += (cmd.steer - c.steer) * Math.min(1, dt * 11);
+  c.steer += (cmd.steer - c.steer) * Math.min(1, dt * (fly ? 20 : 12));
   let sp = s.sp, grip = s.grip;
-  if (c.boost > 0 || c.big > 0) sp = Math.max(sp, .88);
-  for (const p of T.def.pocas) if (!c.big && !c.air && Math.hypot(p.x - c.x, p.y - c.y) < p.r + 6) ESCORREGA[p.t] ? c.slip = .35 : sp = Math.min(sp, .5);
-  // rampa e voo
-  const sm = ((c.prog % T.L) + T.L) % T.L, rp = T.ramps.find(q => sm > q.s && sm < q.s + q.len), u = rp ? sm - rp.s : 0, onR = rp && c.cut === null && Math.abs(s.lane) < T.half;
-  const floor = onR ? u / rp.len * rp.alt : 0, was = c.air;
-  if (onR && !c.air) { c.h = floor; c.pitch = Math.atan2(rp.alt, rp.len); const p = T.at(c.prog); c.vh = Math.max(0, c.vx * p.tx + c.vy * p.ty) * rp.alt / rp.len; }
-  else if (c.h > floor || c.vh > 0) { if (!c.air) { c.air = true; if (c.h > 20) { c.vh += 85; if (c.me) Sound.fx('salto'); } } c.vh -= 640 * dt; c.h += c.vh * dt; c.pitch = clamp(c.vh / 420, -.3, .45); if (c.h <= floor) { c.h = floor; c.air = false; c.vh = 0; c.pitch = 0; if (c.me && was) { Sound.fx('aterra'); shake = .25; } burst(c.x, c.y, '#e8d3a8', 8, 110); } }
-  else { c.h = 0; c.air = false; c.vh = 0; c.pitch = 0; }
+  if (c.rocket > 0) { sp = 1; grip = 16; }
+  if (c.boost > 0 || c.big > 0 || c.magnet > 0) sp = Math.max(sp, .88);
+  for (const p of T.pocas) if (!c.big && c.rocket <= 0 && !c.air && Math.hypot(p.x - c.x, p.y - c.y) < p.r + 6) ESCORREGA[p.t] ? c.slip = .35 : sp = Math.min(sp, .5);
+  // altura: pontes, rampas, trampolins e voo
+  const sm = ((c.prog % T.L) + T.L) % T.L, rp = T.ramps.find(q => sm > q.s && sm < q.s + q.len), base = c.cut === null && Math.abs(s.lane) < T.half + 40 ? T.elev(sm) : 0;
+  const onR = !!rp && c.cut === null && Math.abs(s.lane) < T.half, floor = base + (onR ? (sm - rp.s) / rp.len * rp.alt : 0); c.base = base;
+  const land = () => { c.h = floor; c.air = false; c.vh = 0; c.glide = 0; if (c.me) { Sound.fx('aterra'); shake = .25; } burst(c.x, c.y, '#e8d3a8', 8, 110); };
+  if (!c.air) {
+    const p = T.at(sm), go = c.vx * p.tx + c.vy * p.ty;
+    if (onR) { c.h = floor; c.pitch = Math.atan2(rp.alt, rp.len); c.vh = Math.max(0, go) * rp.alt / rp.len; }
+    else if (c.onR && c.h - floor > 20) { c.air = true; c.vh += 85; if (c.me) Sound.fx('salto'); }
+    else { c.h = floor; c.vh = 0; c.pitch = base > 0 ? Math.atan((T.elev(sm + 20) - T.elev(sm - 20)) / 40) * Math.cos(c.a - p.a) : 0; }
+    if (!c.air) for (const q of T.springs) if (Math.hypot(q.x - c.x, q.y - c.y) < q.r + 8 && go > 60) { c.air = true; c.vh = 270; c.glide = 1.3; if (c.me) Sound.fx('salto'); burst(c.x, c.y, '#fff', 8); }
+  }
+  c.onR = onR && !c.air;
+  if (c.air) { c.vh -= 640 * dt; c.h += c.vh * dt; c.pitch = clamp(c.vh / 420, -.3, .45); if (c.h <= floor) land(); }
   if (c.air) { sp = Math.max(sp, 1); c.slip = 0; }
   if (c.slip > 0) grip = 1.8;
   let f = c.vx * Math.cos(c.a) + c.vy * Math.sin(c.a);
   if (c.spin > 0) { const k = Math.exp(-2.4 * dt); c.vx *= k; c.vy *= k; }
   else {
-    c.a += c.steer * (c.me ? 3.9 : 3.3) * c.ch.curva * (c.me ? clamp(Math.abs(f) / 150, cmd.gas ? .7 : .35, 1) : clamp(f / 150, -1, 1)) * (c.air ? .35 : 1) * dt;
+    c.a += c.steer * (fly ? 3.6 : c.me && !c.end ? nivel().vira : 3.3) * c.ch.curva * (c.me ? clamp(Math.abs(f) / 150, cmd.gas ? .7 : .35, 1) : clamp(f / 150, -1, 1)) * (c.air && !fly ? .35 : 1) * dt;
     const cs = Math.cos(c.a), sn = Math.sin(c.a); f = c.vx * cs + c.vy * sn;
     let l = -c.vx * sn + c.vy * cs;
-    const max = BASE * (c.me || race.demo ? c.ch.vel : 1) * c.pace * sp * (c.boost > 0 ? 1.45 : 1) * (c.big > 0 ? 1.06 : 1) * (cmd.sharp ? 1 - .3 * clamp(cmd.sharp - .25, 0, 1) : 1), gas = cmd.gas !== false;
-    if (cmd.brake) f = Math.max(-130, f - 760 * dt); else if (!gas) f *= Math.exp(-1.5 * dt); else f += (max - f) * Math.min(1, dt * (f < 0 ? 4 : f > max ? 3.2 : c.boost > 0 ? 4 : 1.9));
+    const max = BASE * (c.me ? c.ch.vel : 1) * (c.rocket > 0 ? 1.6 : c.pace * (c.slow > 0 ? .55 : 1) * (c.small > 0 ? .78 : 1)) * sp * (c.glide > 0 && c.air ? 1.25 : 1) * (c.magnet > 0 ? 1.2 : 1) * (c.big > 0 ? 1.06 : 1) * (cmd.sharp ? 1 - .3 * clamp(cmd.sharp - .25, 0, 1) : 1), gas = cmd.gas !== false;
+    if (cmd.brake) f = Math.max(-130, f - 760 * dt); else if (!gas) f *= Math.exp(-1.5 * dt); else f += (max - f) * Math.min(1, dt * (f < 0 ? 4 : f > max ? 3.2 : c.rocket > 0 ? 4.5 : 1.9));
     l *= Math.exp(-grip * dt); c.slide = c.air ? 0 : Math.abs(l); c.gas = gas;
     c.vx = cs * f - sn * l; c.vy = sn * f + cs * l;
-    if (c.slide > 75 && !(race.tick % 2)) { for (const k of [-1, 1]) race.skids.push([c.x - cs * 17 - sn * 13 * k, c.y - sn * 17 + cs * 13 * k, Math.atan2(c.vy, c.vx), 5]); }
+    if (c.slide > 75 && !(race.tick % 2)) { for (const k of [-1, 1]) race.skids.push([c.x - cs * 17 - sn * 13 * k, c.y - sn * 17 + cs * 13 * k, Math.atan2(c.vy, c.vx), 5, c.h]); }
     if (!s.road && f > 120 && Math.random() < .3) race.parts.push({ x: c.x - cs * 20, y: c.y - sn * 20, vx: -cs * 60 + Math.random() * 60 - 30, vy: -sn * 60 + Math.random() * 60 - 30, r: 3.5, col: '#e8d3a8', t: .4 });
-    if (c.boost > 0) race.parts.push({ up: c.h, x: c.x - cs * 32, y: c.y - sn * 32, vx: -cs * 90, vy: -sn * 90, r: 5 + Math.random() * 7, col: Math.random() > .5 ? '#ff7a1a' : '#ffd23f', t: .3 });
+    if (c.rocket > 0) for (let i = 0; i < 2; i++) race.parts.push({ up: c.h + 6, x: c.x - cs * 34, y: c.y - sn * 34, vx: -cs * 160 + Math.random() * 50 - 25, vy: -sn * 160 + Math.random() * 50 - 25, r: 6 + Math.random() * 9, col: ['#ff7a1a', '#ffd23f', '#ff3b1a', '#fff3c4'][Math.floor(Math.random() * 4)], t: atras() ? .2 : .35 });
+    for (const [k, col] of [['slow', '#8fd3ff'], ['small', '#b06cf0'], ['magnet', '#ff5a6a']]) if (c[k] > 0 && !(race.tick % 5)) race.parts.push({ up: c.h + 30, x: c.x + Math.random() * 40 - 20, y: c.y + Math.random() * 40 - 20, vx: 0, vy: 0, r: 4, col, t: .6 });
   }
   c.x += c.vx * dt; c.y += c.vy * dt;
+  // guardas: das pontes ninguém cai; no fácil, a berma também empurra de volta para a pista
+  if (c.cut === null && c.fall <= 0 && c.h - base < 45) {
+    const easy = c.me && !fly && save.nivel === 'facil' && T.cuts.every(k => Math.abs(sm - k.sIn) > 260), q = base > 10 ? T.half - 22 : easy ? T.half + 4 : 1e9;
+    if (q < 1e9) { const m = T.project(c.x, c.y, c.prog); if (Math.abs(m.lane) > q && m.dist < T.half + 130) { const p = T.at(m.prog), e = Math.sign(m.lane), o = Math.abs(m.lane) - q, k = base > 10 ? 1 : Math.min(1, dt * 7); c.x += p.ty * e * o * k; c.y -= p.tx * e * o * k; const l = (-c.vx * p.ty + c.vy * p.tx) * e; if (l > 0) { c.vx += p.ty * e * l * k; c.vy -= p.tx * e * l * k; } } }
+  }
 
   const R = RAIO * c.size;
   const wall = (px, py, r, ox = 0, oy = 0, loud = 'choque') => {
-    if (c.h > r * 1.3) return;
+    if (c.h > Math.min(r * 1.3, 60)) return;
     const dx = c.x - px, dy = c.y - py, d = Math.hypot(dx, dy) || 1; if (d >= r + R) return;
     const nx = dx / d, ny = dy / d, vn = (c.vx - ox) * nx + (c.vy - oy) * ny; c.x = px + nx * (r + R); c.y = py + ny * (r + R);
     if (vn < 0) { c.vx -= vn * 1.25 * nx; c.vy -= vn * 1.25 * ny; if (vn < -110 && c.bump <= 0) { c.bump = .3; burst(px + nx * r, py + ny * r, '#fff', 5); if (c.me) { Sound.fx(loud, clamp(-vn / 300, .4, 1)); shake = Math.min(.5, -vn / 600); } } }
   };
-  for (const o of T.def.solidos) {
+  for (const o of T.solids) {
     let px = o.x, py = o.y;
     if (o.x2 !== undefined) { const ex = o.x2 - o.x, ey = o.y2 - o.y, t = clamp(((c.x - o.x) * ex + (c.y - o.y) * ey) / (ex * ex + ey * ey), 0, 1); px += ex * t; py += ey * t; }
-    if (Math.abs(px - c.x) < 240 && Math.abs(py - c.y) < 240) wall(px, py, o.r, 0, 0, T.def.tema !== 'mesa' || /azeitona|tomate|pao/.test(o.t) ? 'choque' : 'loica');
+    if (Math.abs(px - c.x) < 240 && Math.abs(py - c.y) < 240) wall(px, py, o.r, 0, 0, !/mesa|cozinha/.test(T.def.tema) || /azeitona|tomate|pao/.test(o.t) ? 'choque' : 'loica');
   }
-  for (const m of race.movers) wall(m.x, m.y, m.r, m.vx, m.vy);
+  if (c.rocket <= 0) for (const m of race.movers) wall(m.x, m.y, m.r, m.vx, m.vy);
 
   // fora da mesa?
   const d = T.def, q = 120;
@@ -189,11 +236,11 @@ function stepCar(c, dt) {
     const m = 42 + R; for (const [k, v, max] of [['x', 'vx', d.w], ['y', 'vy', d.h]]) { const lo = c[k] < m, hi = c[k] > max - m; if (lo || hi) { c[k] = lo ? m : max - m; if (lo ? c[v] < 0 : c[v] > 0) { if (c.me && Math.abs(c[v]) > 110) Sound.fx('choque', .7); c[v] *= -.3; } } }
   }
   const ix = clamp(c.x, q, d.w - q), iy = clamp(c.y, q, d.h - q);
-  if (!d.muro && Math.hypot(c.x - ix, c.y - iy) > q + 4) { c.fall = .95; c.boost = c.big = c.shield = 0; if (c.me) Sound.fx('queda'); return; }
+  if (!d.muro && Math.hypot(c.x - ix, c.y - iy) > q + 4) { c.fall = .95; c.rocket = c.big = c.shield = 0; if (c.me) Sound.fx('queda'); return; }
   // perdido, preso ou ao contrário
   c.lost = s.dist > 235 ? c.lost + dt : 0;
   const v = Math.hypot(c.vx, c.vy); c.stuck = v < 32 && c.spin <= 0 && c.gas !== false ? c.stuck + dt : 0;
-  if (c.lost > 1.3 || c.stuck > (c.me ? 1.6 : 1.1)) { burst(c.x, c.y, '#fff', 8); respawn(c); }
+  if (c.lost > 1.3 || c.stuck > (c.me ? 1.6 : 1.1) / (c.slow > 0 ? .5 : 1)) { burst(c.x, c.y, '#fff', 8); respawn(c); }
   if (c.me) { const p = T.at(c.prog); c.wrong = c.cut === null && c.vx * p.tx + c.vy * p.ty < -60 ? c.wrong + dt : 0; if (c.wrong > 1) say('Dá meia-volta!', .3); }
 
   const lap = Math.floor(c.prog / T.L);
@@ -216,47 +263,44 @@ function stepWorld(dt) {
   for (const a of r.ants) {
     a.k = (a.k + dt / F.per) % 1; a.x = lerp(F.a[0], F.b[0], a.k) + Math.sin(a.k * 20) * 9; a.y = lerp(F.a[1], F.b[1], a.k); a.a = Math.atan2(F.b[1] - F.a[1], F.b[0] - F.a[0]) + Math.cos(a.k * 20) * .3;
     if (a.jump > 0) a.jump -= dt; a.hop = a.jump > 0 ? Math.sin(a.jump / .6 * Math.PI) : 0; a.fade = clamp(Math.min(a.k, 1 - a.k) * 12, 0, 1);
-    for (const c of r.cars) if (a.jump <= 0 && alive(c) && c.h < 15 && Math.hypot(c.x - a.x, c.y - a.y) < 30) { a.jump = .6; if (!c.big && c.boost <= 0) { c.vx *= .75; c.vy *= .75; } }
+    for (const c of r.cars) if (a.jump <= 0 && alive(c) && c.h < 15 && Math.hypot(c.x - a.x, c.y - a.y) < 30) { a.jump = .6; if (!c.big && c.rocket <= 0) { c.vx *= .75; c.vy *= .75; } }
   }
   if (!dt) return;
   for (const c of r.cars) stepCar(c, dt);
   for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) {
     const a = r.cars[i], b = r.cars[j]; if (!alive(a) || !alive(b) || Math.abs(a.h - b.h) > 25) continue;
     const R = RAIO * (a.size + b.size), dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1; if (d >= R) continue;
-    const nx = dx / d, ny = dy / d, ma = a.ch.peso * (a.big > 0 ? 6 : 1), mb = b.ch.peso * (b.big > 0 ? 6 : 1), k = mb / (ma + mb), o = R - d;
+    const nx = dx / d, ny = dy / d, W = c => c.ch.peso * (c.rocket > 0 ? 30 : c.big > 0 ? 6 : c.small > 0 ? .4 : 1), ma = W(a), mb = W(b), k = mb / (ma + mb), o = R - d;
     a.x -= nx * o * k; a.y -= ny * o * k; b.x += nx * o * (1 - k); b.y += ny * o * (1 - k);
     const vn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
     if (vn < 0) { const J = -1.4 * vn; a.vx -= nx * J * k; a.vy -= ny * J * k; b.vx += nx * J * (1 - k); b.vy += ny * J * (1 - k); if (vn < -70 && (a.me || b.me) && a.bump <= 0) { a.bump = .25; Sound.fx('choque'); } }
-    if (a.big > 0 && !b.big) hit(b); if (b.big > 0 && !a.big) hit(a);
+    for (const [p, q] of [[a, b], [b, a]]) if ((p.big > 0 || p.rocket > 0) && !q.big && q.rocket <= 0) hit(q);
   }
   for (const b of r.boxes) {
     if (b.off > 0) { b.off -= dt; continue; }
-    for (const c of r.cars) if (!c.item && !c.end && alive(c) && Math.hypot(b.x - c.x, b.y - c.y) < 40 * Math.max(1, c.size * .8)) { b.off = 4.5; givePower(c); burst(b.x, b.y, '#ffc531', 9); if (c.me) { Sound.fx('apanha'); say(PODERES[c.item].nome, 1); } break; }
+    for (const c of r.cars) if (c.got <= 0 && c.rocket <= 0 && !c.end && alive(c) && Math.abs(c.h - b.e) < 60 && Math.hypot(b.x - c.x, b.y - c.y) < 40 * Math.max(1, c.size * .8)) { b.off = 4.5; burst(b.x, b.y, '#ffc531', 9); if (c.me) Sound.fx('apanha'); givePower(c); break; }
   }
-  for (const o of r.oils) { o.t -= dt; o.safe -= dt; for (const c of r.cars) if (alive(c) && !c.end && c.h < 15 && (c !== o.own || o.safe < 0) && Math.hypot(o.x - c.x, o.y - c.y) < o.r + 8 && !c.big && c.inv <= 0) { hit(c); o.t = Math.min(o.t, .15); } }
-  for (const p of r.peas) {
-    p.t -= dt; let best = null, bd = 320;
-    const v = Math.hypot(p.vx, p.vy);
-    for (const c of r.cars) { if (c === p.own || !alive(c)) continue; const dx = c.x - p.x, dy = c.y - p.y, d = Math.hypot(dx, dy); if (d < RAIO * c.size + 9) { hit(c); p.t = 0; burst(p.x, p.y, '#8edb4d', 6); } else if (d < bd && (dx * p.vx + dy * p.vy) / (d * v) > .6) { best = c; bd = d; } }
-    if (best) { const a = Math.atan2(p.vy, p.vx), n = a + clamp(angDiff(Math.atan2(best.y - p.y, best.x - p.x), a), -4 * dt, 4 * dt); p.vx = Math.cos(n) * v; p.vy = Math.sin(n) * v; }
-    p.x += p.vx * dt; p.y += p.vy * dt;
-    for (const o of T.def.solidos) if (o.x2 === undefined && Math.hypot(o.x - p.x, o.y - p.y) < o.r + 7) p.t = 0;
+  for (const o of r.oils) { o.t -= dt; o.safe -= dt; for (const c of r.cars) if (alive(c) && !c.end && Math.abs(c.h - o.h) < 15 && (c !== o.own || o.safe < 0) && Math.hypot(o.x - c.x, o.y - c.y) < o.r + 8 && !c.big && c.inv <= 0) { hit(c); o.t = Math.min(o.t, .15); } }
+  for (const p of r.peas) { // as ervilhas rolam pela pista fora, curvas incluídas, até apanharem alguém
+    p.t -= dt; p.prog += p.v * dt; let best = null, bd = 420;
+    for (const c of r.cars) { if (c === p.own || !alive(c) || c.end) continue; if (Math.abs(c.h - p.h) < 40 && Math.hypot(c.x - p.x, c.y - p.y) < RAIO * c.size + 12) { hit(c); p.t = 0; burst(p.x, p.y, '#8edb4d', 6); } const d = c.prog - p.prog; if (c.cut === null && d > -20 && d < bd) { best = c; bd = d; } }
+    if (best) p.lane += clamp(T.project(best.x, best.y, best.prog, 60, 60).lane - p.lane, -260 * dt, 260 * dt);
+    const q = T.at(p.prog, p.lane); p.x = q.x; p.y = q.y; p.h = q.e;
   }
   for (const p of r.parts) { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .95; p.vy *= .95; }
   for (const s of r.skids) s[3] -= dt;
   const keep = o => o.t > 0; r.oils = r.oils.filter(keep); r.peas = r.peas.filter(keep); r.parts = r.parts.filter(keep); r.skids = r.skids.filter(s => s[3] > 0).slice(-300);
-  if (r.demo) { for (const c of r.cars) c.end = 0; if (r.cars.every(c => c.lap > 40)) newRace(true); }
   if (r.done && (r.endT -= dt) < 0) { r.done = 0; results(); }
 }
 function finish() {
   const pos = rank().findIndex(c => c.me), me = race.cars.find(c => c.me);
-  race.done = 1; race.endT = 2; race.pos = pos; race.time = me.end; const old = save.rec[T.def.id]; race.record = !old || me.end < old;
-  if (race.record) save.rec[T.def.id] = me.end;
+  race.done = 1; race.endT = 2; race.pos = pos; race.time = me.end; const old = save.rec[recId(T.def)]; race.record = !old || me.end < old;
+  if (race.record) save.rec[recId(T.def)] = me.end;
   store();
   say(pos === 0 ? 'Ganhaste!' : (pos + 1) + 'º lugar', 2); Sound.fx(pos < 2 ? 'vitoria' : 'fim'); $('comandos').hidden = true;
 }
 let sayT = 0;
-function say(txt, t) { if (race.demo) return; const e = $('aviso'); if (e.textContent !== txt) { e.textContent = txt; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); } sayT = t; }
+function say(txt, t) { const e = $('aviso'); if (e.textContent !== txt) { e.textContent = txt; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); } sayT = t; }
 
 /* ---------- desenho ---------- */
 // No iPhone, o jogo instalado recebe uma altura mais curta do que o ecrã (falta-lhe a barra do relógio).
@@ -275,6 +319,7 @@ const dot = (x, y, r, f) => { mg.fillStyle = f; mg.beginPath(); mg.arc(x, y, r, 
 function drawMap() {
   const s = 110 / T.def.w; mg.setTransform(MS, 0, 0, MS, 0, 0); mg.clearRect(0, 0, 120, 84); mg.translate(5, 5);
   mg.lineJoin = 'round'; for (const [w, c] of [[9, 'rgba(31,42,86,.75)'], [5, '#fff6e3']]) { mg.lineWidth = w; mg.strokeStyle = c; mg.beginPath(); for (let i = 0; i < T.N; i += 8) mg.lineTo(T.pts[i].x * s, T.pts[i].y * s); mg.closePath(); mg.stroke(); }
+  for (const b of T.bridges) for (const [w, c] of [[10, '#1f2a56'], [5, '#ffd23f']]) { mg.lineCap = 'butt'; mg.lineWidth = w; mg.strokeStyle = c; mg.beginPath(); for (let q = -b.flat - 90; q <= b.flat + 90; q += 30) { const p = T.at(b.s + q); mg.lineTo(p.x * s, p.y * s); } mg.stroke(); }
   for (const c of race.cars) if (!c.me) dot(c.x * s, c.y * s, 3.4, c.ch.carro);
   const m = race.cars.find(c => c.me); if (m) { dot(m.x * s, m.y * s, 5.8, '#fff'); dot(m.x * s, m.y * s, 4, m.ch.carro); }
 }
@@ -283,7 +328,8 @@ let shown = null;
 function hud() {
   const me = race.cars.find(c => c.me); if (!me) return;
   $('pos').textContent = (me.end ? race.pos + 1 : rank().indexOf(me) + 1) + 'º'; $('volta').textContent = clamp(me.lap + 1, 1, T.def.voltas) + '/' + T.def.voltas;
-  if (shown !== me.item) { shown = me.item; const b = $('poder'), g = $('poderCv').getContext('2d'); b.classList.toggle('cheio', !!shown); b.setAttribute('aria-label', shown ? 'Usar ' + PODERES[shown].nome : 'Sem poder'); g.clearRect(0, 0, 192, 192); if (shown) g.drawImage(View.icon(shown), 0, 0); }
+  const w = me.pw, b = $('poder'); if (shown !== (w ? w.k : null)) { shown = w ? w.k : null; b.hidden = !w; if (w) { const g = $('poderCv').getContext('2d'); g.clearRect(0, 0, 192, 192); g.drawImage(View.icon(w.k), 0, 0); $('poderNome').textContent = PODERES[w.k].faz; } }
+  if (w) b.style.setProperty('--v', clamp(w.t / w.max, 0, 1));
   drawMap();
 }
 
@@ -297,7 +343,7 @@ function frame(now) {
   if (!race || (screen === 'definicoes')) return;
   if (!paused) { acc += dt; const h = 1 / 60; while (acc >= h) { stepWorld(h); acc -= h; } }
   const me = race.cars.find(c => c.me); shake = Math.max(0, shake - dt * 1.6);
-  View.draw(race, paused ? 0 : dt, race.demo ? 'titulo' : atras() ? 'tras' : 'corrida', me || rank()[0], calm.matches ? 0 : shake);
+  View.draw(race, paused ? 0 : dt, atras() ? 'tras' : 'corrida', me || rank()[0], calm.matches ? 0 : shake);
   if (screen === 'corrida' && !paused && !document.hidden) watch(now - prev); prev = now;
   if (sayT > 0 && !paused && (sayT -= dt) <= 0) $('aviso').textContent = '';
   if (me) hud();
@@ -331,7 +377,7 @@ async function start() {
     e.hidden = true; loading = false;
   }
   paused = false; releaseAll(); $('aviso').textContent = ''; Sound.rate(1); Sound.music(MUSICAS[save.faixa]); shown = undefined; $('dicas').hidden = false; newRace(false); $('dica1').textContent = atras() ? 'Vira para os lados' : 'Aponta para onde queres ir'; show('corrida'); acc = 0; last = performance.now(); }
-function pause() { if (screen !== 'corrida') return; if (race.done) return; paused = true; releaseAll(); $('btVista').hidden = !T.def.pov; $('btVista').textContent = atras() ? 'Ver de cima' : 'Ver de trás do carro'; show('pausa'); }
+function pause() { if (screen !== 'corrida') return; if (race.done) return; paused = true; releaseAll(); $('btVista').textContent = atras() ? 'Ver de cima' : 'Ver de trás do carro'; show('pausa'); }
 function resume() { paused = false; show('corrida'); last = performance.now(); acc = 0; }
 function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; }
 const faceCanvas = (ch, px) => View.face(ch, px);
@@ -340,10 +386,10 @@ function results() {
   // quem ainda não chegou fica pela ordem em que ia
   order.splice(order.findIndex(c => c.me), 1); order.splice(pos, 0, race.cars.find(c => c.me));
   $('resTitulo').textContent = ['Primeiro lugar!', 'Segundo lugar!', 'Terceiro lugar!', 'Quarto lugar'][pos];
-  $('resTempo').textContent = 'Tempo ' + fmt(race.time) + (race.record ? ', o teu novo recorde' : '. Recorde ' + fmt(save.rec[T.def.id]));
+  $('resTempo').textContent = 'Tempo ' + fmt(race.time) + (race.record ? ', o teu novo recorde' : '. Recorde ' + fmt(save.rec[recId(T.def)]));
   const l = prontas(circ), many = l.length > 1;
   order.forEach((c, i) => { taca.pontos[c.ch.id] = (taca.pontos[c.ch.id] || 0) + PONTOS[i]; });
-  taca.lugares[taca.i] = pos + 1; const mine = taca.pontos[save.quem]; if (taca.i === l.length - 1) { save.taca[circ.id] = Math.max(save.taca[circ.id] || 0, mine); store(); }
+  taca.lugares[taca.i] = pos + 1; const mine = taca.pontos[save.quem]; if (taca.i === l.length - 1) { save.taca[tacaId(circ)] = Math.max(save.taca[tacaId(circ)] || 0, mine); store(); }
   $('btOutra').textContent = taca.i < l.length - 1 ? 'Próxima pista' : many ? 'Ver quem ganhou' : 'Correr outra vez';
   const soon = circ.pistas.find(p => !p.def); $('resNota').textContent = soon && taca.i === l.length - 1 ? 'A pista seguinte, ' + soon.nome.toLowerCase() + ', ainda não está feita.' : '';
   const ol = $('resLista'); ol.textContent = '';
@@ -377,8 +423,8 @@ function cups(meio) {
   nav.hidden = !!meio; nav.textContent = '';
   for (const c of CIRCUITOS) { const s = el('li', c === circ ? 'este' : '', c.nome); if (!prontas(c).length) s.append(el('small', '', 'Em breve')); nav.append(s); }
   $('tacaTitulo').textContent = meio ? 'A seguir' : 'Circuito ' + circ.nome;
-  $('tacaPontos').textContent = meio ? 'Tens ' + taca.pontos[save.quem] + ' pontos' : save.taca[circ.id] ? 'O teu melhor: ' + save.taca[circ.id] + ' pontos' : 'Os pontos das 5 pistas contam';
-  $('heroi').src = 'img/' + p.img + '.jpg'; $('heroiNome').textContent = p.nome; $('heroiInfo').textContent = 'Pista ' + (i + 1) + ' de ' + circ.pistas.length + ', ' + d.voltas + ' voltas' + (save.rec[d.id] ? '. Recorde ' + fmt(save.rec[d.id]) : '');
+  $('tacaPontos').textContent = meio ? 'Tens ' + taca.pontos[save.quem] + ' pontos' : save.taca[tacaId(circ)] ? 'O teu melhor: ' + save.taca[tacaId(circ)] + ' pontos' : 'Somas pontos em 5 pistas';
+  $('heroi').src = 'img/' + p.img + '.jpg'; $('heroiNome').textContent = p.nome; $('heroiInfo').textContent = 'Pista ' + (i + 1) + ' de ' + circ.pistas.length + ', ' + d.voltas + ' voltas' + (save.rec[recId(d)] ? '. Recorde ' + fmt(save.rec[recId(d)]) : '');
   ol.textContent = '';
   circ.pistas.forEach((q, n) => {
     const st = n < i ? 'feita' : n === i ? 'agora' : q.def ? 'depois' : 'breve', li = el('li', st), im = el('img'); im.src = 'img/' + q.img + '.jpg'; im.alt = ''; const f = el('div'); f.append(im, el('b', '', String(n + 1)));
@@ -404,7 +450,6 @@ function moveStick(e) {
 const stickSide = x => (x < innerWidth / 2) !== save.trocar;
 pad.addEventListener('pointerdown', e => {
   e.preventDefault(); Sound.init(); if (e.button > 0) return;
-  if (e.target.closest('#poder')) { const me = race.cars.find(c => c.me); if (me && !me.end) usePower(me); return; }
   if (e.target.closest('#btPausa')) { pause(); return; }
   try { pad.setPointerCapture(e.pointerId); } catch {}
   if (stickSide(e.clientX)) { if (joy) return; restStick(); const b = stick.getBoundingClientRect(); joy = { id: e.pointerId, x: e.clientX, y: e.clientY, home: { x: b.x + b.width / 2, y: b.y + b.height / 2 } }; moveStick(e); }
@@ -413,8 +458,6 @@ pad.addEventListener('pointerdown', e => {
 });
 pad.addEventListener('pointermove', e => { if (joy && joy.id === e.pointerId) { moveStick(e); sync(); } });
 for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(n, e => { if (joy && joy.id === e.pointerId) restStick(); if (pedals.delete(e.pointerId)) input.gas = pedals.size > 0; sync(); });
-// Um toque com teclado ou VoiceOver chega como click sem ponteiro.
-$('poder').addEventListener('click', e => { if (e.detail === 0) { const me = race.cars.find(c => c.me); if (me && !me.end) usePower(me); } });
 $('btPausa').addEventListener('click', e => { if (e.detail === 0) pause(); });
 // A correr, nenhum toque pode chegar à página: nem arrastar, nem ampliar com dois dedos, nem toque duplo.
 // Fora da corrida deixa-se deslizar os menus com um dedo, mas nunca ampliar.
@@ -426,7 +469,7 @@ addEventListener('keydown', e => {
   if (screen === 'pausa' && e.code === 'Escape') return resume();
   if (screen !== 'corrida') return;
   if (keys[e.code]) { input[keys[e.code]] = true; sync(); e.preventDefault(); }
-  if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) { const me = race.cars.find(c => c.me); if (me && !me.end) usePower(me); } }
+  if (e.code === 'Space') e.preventDefault();
   if (e.code === 'Escape' || e.code === 'KeyP') pause();
 });
 addEventListener('keyup', e => { if (keys[e.code]) { input[keys[e.code]] = false; sync(); } if (e.code === 'Space' && screen === 'corrida') e.preventDefault(); });
@@ -442,7 +485,11 @@ $('musica').checked = save.musica; $('efeitos').checked = save.efeitos; $('nome'
 $('musica').onchange = e => { save.musica = Sound.on.music = e.target.checked; Sound.apply(); store(); };
 const side = () => document.body.classList.toggle('trocado', save.trocar); side();
 $('visao').checked = save.visao === 'tras'; $('visao').onchange = e => { save.visao = e.target.checked ? 'tras' : 'cima'; store(); };
-for (const k of ['ajuda', 'trocar']) { $(k).checked = save[k]; $(k).onchange = e => { save[k] = e.target.checked; store(); side(); }; }
+$('trocar').checked = save.trocar; $('trocar').onchange = e => { save.trocar = e.target.checked; store(); side(); };
+// A dificuldade escolhe-se nas definições ou antes de correr; os dois sítios andam sempre a par.
+for (const w of document.querySelectorAll('.niveis')) for (const k in NIVEIS) { const l = el('label'), i = el('input'); i.type = 'radio'; i.name = 'nivel-' + w.dataset.onde; i.value = k; l.append(i, el('span', '', NIVEIS[k].nome)); i.onchange = () => { save.nivel = k; store(); Sound.fx('clique'); levels(); if (screen === 'tacas') cups(!!$('tacas').dataset.meio); }; w.append(l); }
+function levels() { for (const i of document.querySelectorAll('.niveis input')) i.checked = i.value === save.nivel; for (const n of document.querySelectorAll('.nivelNota')) n.textContent = nivel().nota; }
+levels();
 $('efeitos').onchange = e => { save.efeitos = Sound.on.fx = e.target.checked; Sound.apply(); store(); };
 
 /* ---------- atualizações ---------- */

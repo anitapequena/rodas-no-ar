@@ -4,7 +4,7 @@ const CACHE = PREFIX + VERSION;
 const FILES = ['./', 'index.html', 'version.js', 'audio.js', 'dados.js', 'track.js', 'cena.js', 'game.js',
   'lib/three.js', 'lib/rubik-latin-wght-normal.woff2', 'lib/rubik-latin-wght-italic.woff2',
   ...['splash', 'splash-deitado', 'mesa', 'quarto', 'escritorio', 'banho', 'cozinha'].map(n => 'img/' + n + '.jpg'),
-  ...['corrida', 'quarto', 'ondas', 'menu', 'motor', 'derrapa', 'choque', 'loica', 'turbo', 'bolha', 'azeite', 'fermento', 'ervilhas', 'piao', 'queda', 'salto', 'aterra', 'clique', 'apanha', 'volta', 'conta', 'ja', 'vitoria', 'fim'].map(n => 'som/' + n + '.mp3'),
+  ...['corrida', 'quarto', 'ondas', 'menu', 'motor', 'derrapa', 'choque', 'loica', 'foguete', 'mola', 'iman', 'despertador', 'encolhe', 'troca', 'bolha', 'azeite', 'fermento', 'ervilhas', 'piao', 'queda', 'salto', 'aterra', 'clique', 'apanha', 'volta', 'conta', 'ja', 'vitoria', 'fim'].map(n => 'som/' + n + '.mp3'),
   'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png'];
 
 self.addEventListener('install', e => e.waitUntil(

@@ -1,8 +1,8 @@
 # Rodas no Ar
 
-Corridas de carrinhos em 3D, vistas de cima, para jogar no telemóvel, também offline. Jogo original: nome, personagens, pistas, modelos, sons e música próprios.
+Corridas de carrinhos em 3D, vistas de cima ou de trás do carro, para jogar no telemóvel, também offline. Jogo original: nome, personagens, pistas, modelos, sons e música próprios.
 
-- `track.js`: pistas e circuitos. Cada circuito tem 5 pistas; junta-se uma com a sua definição e o campo `def` em `CIRCUITOS`.
+- `track.js`: pistas e circuitos. Cada circuito tem 5 pistas; junta-se uma com a sua definição em `CIRCUITOS`. Onde a linha se cruza nasce uma ponte sozinha. O cenário de cada tema está em `TEMAS`, em `cena.js`.
 - `cena.js`: tudo o que se vê em 3D. `game.js`: condução, adversários, poderes e ecrãs. `dados.js`: personagens.
 - `audio.js` e `som/`: música e efeitos, gerados por `ferramentas/som.py`.
 - `sw.js`: modo offline e atualizações.
