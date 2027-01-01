@@ -1,0 +1,164 @@
+# Gera a música (instrumentos reais, FluidR3 GM) e os efeitos. Precisa de numpy, fluidsynth e ffmpeg.
+import numpy as np, struct, subprocess, os, wave, random
+OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','som',''); W='/tmp/snd/'; os.makedirs(W,exist_ok=True); SR=44100
+def vlq(n):
+    b=[n&127]; n>>=7
+    while n: b.append(128|(n&127)); n>>=7
+    return bytes(reversed(b))
+def midi(path,ev,bpm,progs,vols,pans):
+    T=480; m=[(0,0,bytes([0xff,0x51,3])+int(6e7/bpm).to_bytes(3,'big'))]
+    for c,p in progs.items():
+        m+= [(0,1,bytes([0xc0|c,p])),(0,1,bytes([0xb0|c,7,vols.get(c,100)])),(0,1,bytes([0xb0|c,10,pans.get(c,64)])),(0,1,bytes([0xb0|c,91,45]))]
+    for t,c,n,d,v in ev:
+        m.append((int(max(0,t)*T),3,bytes([0x90|c,n,max(1,min(127,int(v)))]))); m.append((int(max(0,t+d)*T),2,bytes([0x80|c,n,0])))
+    m.sort(key=lambda e:(e[0],e[1])); d=b'';l=0
+    for t,_,b in m: d+=vlq(t-l)+b; l=t
+    d+=b'\0\xff\x2f\0'
+    open(path,'wb').write(b'MThd'+struct.pack('>IHHH',6,0,1,T)+b'MTrk'+struct.pack('>I',len(d))+d)
+def render(name,ev,bpm,progs,vols={},pans={},rev=.35):
+    midi(W+name+'.mid',ev,bpm,progs,vols,pans)
+    subprocess.run(['fluidsynth','-ni','-q','-g','.55','-r',str(SR),'-o','synth.reverb.room-size=.5','-o','synth.reverb.level='+str(rev),'-o','synth.polyphony=512','-F',W+name+'.wav','/usr/share/sounds/sf2/FluidR3_GM.sf2',W+name+'.mid'],check=True,stdout=subprocess.DEVNULL)
+    w=wave.open(W+name+'.wav'); return np.frombuffer(w.readframes(w.getnframes()),'<i2').reshape(-1,2).astype(float)/32768
+def save(name,x,peak=.89,br='96k',af=None,mono=True):
+    x=np.atleast_2d(x.T).T; x=x/np.abs(x).max()*peak
+    if mono: x=x.mean(1,keepdims=True)
+    w=wave.open(W+'o.wav','wb'); w.setnchannels(x.shape[1]); w.setsampwidth(2); w.setframerate(SR); w.writeframes((x*32767).astype('<i2').tobytes()); w.close()
+    subprocess.run(['ffmpeg','-y','-loglevel','error','-i',W+'o.wav']+(['-af',af] if af else [])+['-ar','44100','-b:a',br,OUT+name+'.mp3'],check=True)
+
+# ---- tema: 32 compassos A A' B A, em sol maior ----
+N={'C':0,'D':2,'E':4,'F':5,'G':7,'A':9,'B':11}
+def p(s): a=N[s[0]]; o=s[1:]; 
+def pitch(s):
+    a=N[s[0]]; i=1
+    if s[1]=='#': a+=1; i=2
+    return a+12*(int(s[i:])+1)
+def mel(s):
+    t=0; r=[]
+    for k in s.split():
+        n,l=k.split(':'); l=int(l)
+        if n!='r': r.append((t/2,pitch(n),l/2))
+        t+=l
+    assert t%8==0,t; return r
+A=mel('B4:1 D5:1 G5:2 F#5:1 G5:1 A5:2 B5:3 A5:1 G5:2 D5:2 E5:1 G5:1 C6:2 B5:1 A5:1 G5:2 A5:3 F#5:1 D5:4 '
+      'B4:1 D5:1 G5:2 F#5:1 G5:1 A5:2 B5:2 G5:2 E5:2 G5:2 C6:1 B5:1 A5:1 G5:1 F#5:1 E5:1 D5:1 F#5:1 G5:3 D5:1 G5:4')
+B=mel('E5:2 G5:1 B5:3 A5:1 G5:1 F#5:2 D#5:1 B4:3 r:2 E5:1 F#5:1 G5:1 A5:1 B5:2 E6:2 D6:3 B5:1 G#5:2 E5:2 '
+      'C6:2 B5:1 A5:3 E5:2 B5:2 A5:1 G5:3 E5:2 C#5:1 E5:1 G5:1 A5:1 B5:2 C#6:2 D6:4 C6:1 A5:1 F#5:1 D5:1')
+C1=mel('D5:1 G5:1 B5:1 G5:1 D6:2 B5:2 C6:1 B5:1 A5:1 B5:1 G5:2 E5:2 E5:1 A5:1 C6:1 A5:1 E6:2 C6:2 D6:1 C6:1 B5:1 C6:1 A5:2 F#5:2 '
+      'G5:2 r:1 G5:1 B5:1 D6:1 r:2 E6:2 r:1 D6:1 B5:1 G5:1 r:2 C6:1 D6:1 C6:1 B5:1 A5:1 G5:1 F#5:1 A5:1 G5:2 B5:2 G5:2 r:2')
+C2=mel('E6:3 D6:1 C6:2 G5:2 D6:3 C6:1 B5:2 G5:2 C6:1 B5:1 A5:1 G5:1 F#5:2 A5:2 B5:1 D6:1 G5:1 B5:1 D6:2 r:2 '
+      'E6:1 r:1 E6:1 D6:1 C6:2 E6:2 D6:1 r:1 D6:1 C6:1 B5:2 D6:2 C#6:1 B5:1 A5:1 G5:1 E5:2 A5:2 D6:1 r:1 D6:1 r:1 D6:1 C6:1 A5:1 F#5:1')
+K1=['G','Em','Am','D7','G','Em','Am D7','G']; K2=['C','G','D7','G','C','G','A7','D7']
+CH={'G':(7,[0,4,7]),'E7':(4,[0,4,10]),'C':(0,[0,4,7]),'D7':(2,[0,4,10]),'Em':(4,[0,3,7]),'Am':(9,[0,3,7]),'B7':(11,[0,4,10]),'A7':(9,[0,4,10])}
+CA=['G','G','C','D7','G','Em','Am D7','G']; CB=['Em','B7','Em','E7','Am','Em','A7','D7']
+def third(n,ch): # terça diatónica abaixo, em sol
+    sc=[0,2,4,6,7,9,11]; pcs=[x for x in range(n-5,n-1) if x%12 in sc]; return min(pcs,key=lambda x:abs(n-x-3.4))
+def song(kind):
+    R=random.Random(5); ev=[]; j=lambda a=.012:R.uniform(-a,a); add=lambda t,c,n,d,v:ev.append((t+j(),c,n,d*.95,v+R.randint(-7,7)))
+    secs=[(A,CA),(A,CA),(B,CB),(A,CA)] if kind=='race' else [(C1,K1),(C1,K1),(C2,K2),(C1,K1)] if kind=='quarto' else [(A,CA),(B,CB)]
+    for si,(m,ch) in enumerate(secs):
+        b0=si*32
+        for t,n,d in m:
+            if kind=='race':
+                if si in(0,3): add(b0+t,0,n,min(d,.5) if d<=.5 else d*.8,104); add(b0+t,1,n,d,84); add(b0+t,2,third(n,0),d*.8,72)
+                if si==1: add(b0+t,3,n,d*.9,104); add(b0+t,4,n+12,d,78)
+                if si==2: add(b0+t,1,n,d,104); add(b0+t,1,third(n,0),d,72)
+                if si==3: add(b0+t,4,n+12,d,64)
+            elif kind=='quarto':
+                if si!=2: add(b0+t,4,n+12,d*.8,92); add(b0+t,0,n,d*.8,88)
+                if si in(1,3): add(b0+t,3,third(n,0),d*.7,84)
+                if si==2: add(b0+t,3,n,d*.95,104); add(b0+t,1,n-12,d*.9,66)
+                if si==3: add(b0+t,1,n,d*.9,70)
+            else:
+                if si==0: add(b0+t,4,n+12,d,76); add(b0+t,3,n,d*.9,58)
+                else: add(b0+t,3,n,d*.95,92); add(b0+t,10,n-12,d*.6,66)
+        # contracanto de metais
+        if kind=='race' and si in(1,3):
+            for bar in(1,3,5,7):
+                r,iv=CH[ch[bar].split()[-1]]
+                for q in iv: 
+                    for o,d in((2.5,.4),(3,.8)): add(b0+bar*4+o,2,60+(r+q)%12,d,80)
+        for bar,c in enumerate(ch):
+            cs=c.split(); 
+            for beat in range(4):
+                r,iv=CH[cs[-1] if beat>=2 else cs[0]]; t=b0+bar*4+beat; root=(r+5)%12+31
+                if beat==0 or(beat==2 and len(cs)>1): add(t,5,root,.8,110)
+                elif beat==2: add(t,5,root-5 if root>=36 else root+7,.8,100)
+                elif beat==3 and bar%2: add(t,5,root+iv[1],.4,84); add(t+.5,5,root+7,.4,84)
+                v=[55+(r+q-7)%12 for q in iv]+[67+(r-7)%12]
+                if beat%2: 
+                    for i,n in enumerate(sorted(v)): add(t+i*.008,6,n,.32,88 if kind=='race' else 74)
+                for i,n in enumerate(sorted(v)):
+                    if kind!='menu': add(t+.5+i*.006,6,n,.18,66 if kind=='race' else 54); 
+                if kind=='race' and si!=0: 
+                    for n in v[:3]: add(t+.5,7,n,.22,50)
+                if kind=='menu': add(t,10,sorted(v)[beat%3],.4,58); add(t+.5,10,sorted(v)[(beat+1)%4],.4,50)
+                if kind=='quarto':
+                    for o in(0,.5): add(t+o,10,sorted(v)[(beat*2+int(o*2))%4]+(0 if o else 0),.3,80)
+                D=lambda o,n,vv: add(t+o,9,n,.1,vv)
+                if kind=='quarto':
+                    if beat%2==0: D(0,36,106)
+                    else: D(0,39 if si==2 else 38,88)
+                    D(0,70,50);D(.5,70,64);D(.5,54,46)
+                    if beat==3 and bar%2: D(.5,76,84);D(.75,77,80)
+                    if bar==7 and beat==3: D(0,76,96);D(.25,76,88);D(.5,77,100)
+                    if bar==0 and beat==0: D(0,49,76)
+                elif kind=='race':
+                    if beat%2==0: D(0,36,112)
+                    else: D(0,38,104)
+                    if beat==2 and bar%2: D(.5,36,90)
+                    D(0,42,76);D(.5,42 if not(beat==3) else 46,62);D(.25,70,40);D(.75,70,46)
+                    if si in(1,3): D(.5,54,58)
+                    if bar==7 and beat>=2:
+                        for q,(n,vv) in enumerate([(38,80),(38,92),(48,100),(45,108)] if beat==2 else [(48,100),(45,104),(43,110),(38,118)]): D(q*.25,n,vv)
+                    if bar==0 and beat==0: D(0,49,92)
+                else:
+                    D(0,70,46);D(.5,70,60)
+                    if beat%2: D(0,37,58)
+                    else: D(0,36,70)
+    return ev,len(secs)*32
+P={0:56,1:21,2:57,3:71,4:9,5:32,6:25,7:21,9:0,10:12}
+for kind,bpm in(('race',164),('menu',116),('quarto',150)):
+    ev,L=song(kind); ev2=ev+[(t+L,c,n,d,v) for t,c,n,d,v in ev]
+    x=render(kind,ev2+[(t+2*L,c,n,d,v) for t,c,n,d,v in ev if t<4],bpm,P if kind!='quarto' else {**P,0:11,1:21,3:78,4:9,6:24,10:45},{0:96,1:78,2:74,3:94,4:84,5:118,6:92,7:58,9:112,10:86},{0:54,1:80,2:40,3:60,4:84,5:64,6:36,7:92,10:96},.3)
+    sec=60/bpm; a=int((L*sec-.25)*SR); b=int((2*L*sec+.25)*SR)
+    save({'race':'corrida'}.get(kind,kind),x[a:b],br='128k',af='highpass=f=35,acompressor=threshold=0.18:ratio=2.6:attack=12:release=160:makeup=2,equalizer=f=3200:t=q:w=1:g=1.5,alimiter=limit=0.9',mono=False)
+    print(kind,'LOOP',L*sec)
+
+# ---- efeitos ----
+rng=np.random.default_rng(3); tt=lambda d:np.arange(int(d*SR))/SR
+def band(x,lo,hi):
+    f=np.fft.rfft(x); fr=np.fft.rfftfreq(len(x),1/SR); f*=1/(1+(lo/np.maximum(fr,1))**4)/(1+(fr/hi)**4); return np.fft.irfft(f,len(x))
+def noise(d): return rng.standard_normal(int(d*SR))
+def modes(d,fs,dec,amps): t=tt(d); return sum(a*np.sin(2*np.pi*f*t)*np.exp(-t*k) for f,k,a in zip(fs,dec,amps))
+def env(d,a,r): t=tt(d); return np.minimum(1,t/a)*np.exp(-np.maximum(0,t-a)/r)
+def sweepnoise(d,f0,f1,q=.5):
+    n=int(d*SR); out=np.zeros(n); x=rng.standard_normal(n); lo=bd=0.; f=np.geomspace(f0,f1,n)
+    for i in range(n): g=2*np.sin(np.pi*min(f[i],9000)/SR); hi=x[i]-lo-q*bd; bd+=g*hi; lo+=g*bd; out[i]=bd
+    return out
+# motor de brinquedo: dois ciclos, com ressonâncias; repete-se sem emenda
+n=SR; t=np.arange(n)/SR; eng=np.zeros(n)
+for h in range(1,60):
+    f=55*h; res=sum(g/(1+((f-c)/w)**2) for c,w,g in((110,60,1),(260,90,.9),(620,160,.55),(1500,400,.22),(2600,600,.08)))
+    eng+=res*np.sin(2*np.pi*f*t+rng.uniform(0,6.28)*(.35 if h>2 else 0))*(1+.25*np.cos(2*np.pi*27*t+h))
+nz=band(np.tile(rng.standard_normal(SR//11),12)[:n],300,2500); eng=eng/eng.std()+.16*nz/nz.std()*(1+np.cos(2*np.pi*55*t))
+save('motor',np.concatenate([eng[-4410:],eng,eng[:4410]]),.8)
+sk=band(rng.standard_normal(SR),700,2600); t=np.arange(SR)/SR; sq=sum(np.sin(2*np.pi*f*t+1.5*np.sin(2*np.pi*q*t)) for f,q in((880,9),(1174,13),(1410,7)))
+x=sk/sk.std()+.35*sq; save('derrapa',np.concatenate([x[-4410:],x,x[:4410]]),.7)
+save('choque',modes(.35,[180,410,930,1720],[22,30,42,60],[1,.6,.35,.2])+.5*band(noise(.35),400,4000)*env(.35,.001,.018))
+save('loica',modes(.7,[1850,2930,4310,5870,7400],[9,12,16,22,30],[1,.8,.6,.35,.2])+.5*modes(.7,[240],[35],[1])+.3*band(noise(.7),1500,9000)*env(.7,.001,.01))
+d=1.0;save('turbo',sweepnoise(d,300,3800)*env(d,.12,.35)+.9*band(noise(d),50,220)*env(d,.03,.3)*3)
+t=tt(.6);save('bolha',sum(np.where(t>o,np.sin(2*np.pi*(f*(t-o)+900*(t-o)**2*2))*np.exp(-np.maximum(0,t-o)*16),0) for o,f in((0,380),(.09,520),(.2,700))))
+t=tt(.6);save('azeite',sum(np.where(t>o,np.sin(2*np.pi*(f*(t-o)-500*(t-o)**2))*np.exp(-np.maximum(0,t-o)*14),0) for o,f in((0,420),(.11,300),(.19,360)))+.5*band(noise(.6),200,1400)*env(.6,.02,.1))
+t=tt(.9);save('fermento',np.sin(2*np.pi*(90*t+150*t*t)+2*np.sin(2*np.pi*11*t))*env(.9,.2,.3)+.4*sweepnoise(.9,150,900)*env(.9,.3,.25))
+save('ervilhas',sum(np.concatenate([np.zeros(int(o*SR)),(lambda q:np.sin(2*np.pi*(950*q-2600*q*q))*np.exp(-q*30)+.5*band(noise(len(q)/SR),600,5000)[:len(q)]*np.exp(-q*70))(tt(.5-o))])[:int(.5*SR)-3] for o in(0,.08,.16)))
+t=tt(.95);save('piao',np.sin(2*np.pi*(820*t-310*t*t)+3*np.sin(2*np.pi*7*t))*env(.95,.02,.5)+.35*band(noise(.95),900,3000)*env(.95,.05,.3))
+t=tt(1.0);save('queda',np.sin(2*np.pi*(1250*t-520*t*t))*env(1,.02,.6)*(1+.2*np.sin(2*np.pi*6*t)))
+save('salto',sweepnoise(.5,500,1600)*env(.5,.08,.16)); save('aterra',modes(.3,[95,190,520],[18,26,50],[1,.5,.2])+.4*band(noise(.3),200,1800)*env(.3,.001,.03))
+save('clique',modes(.12,[1250,2600],[60,90],[1,.4]))
+g=lambda l,prog,sp=.1,d=.5,v=105,ch=0:[(i*sp*2,ch,n,d,v) for i,n in enumerate(l)]
+def cut(x,s): x=x[:int(s*SR)]; x[-3000:]*=np.linspace(1,0,3000)[:,None]; return x
+save('apanha',cut(render('a',g([79,83,86,91],9,.055),120,{0:9}),1.1)); save('volta',cut(render('v',g([86,91],14,.12),120,{0:14},rev=.5),1.5))
+save('conta',cut(render('c',[(0,0,67,.3,115),(0,1,55,.3,100)],120,{0:12,1:47}),.7)); save('ja',cut(render('j',[(0,0,n,1,115) for n in(67,71,74,79)]+[(0,9,49,1,110),(0,9,36,1,120)],120,{0:61,9:0}),1.5))
+f=[(0,67,.3),(.33,67,.3),(.66,67,.3),(1,71,.9),(2,69,.6),(2.66,71,.3),(3,74,2)]; 
+save('vitoria',cut(render('w',[(t,c,n+o,d,112) for t,n,d in f for c,o in((0,0),(1,-3 if n!=71 else -4),(1,-12))]+[(3,9,49,1,110)]+[(2+i*.125,9,38,.1,60+i*6) for i in range(8)],132,{0:56,1:61,9:0}),3.2))
+save('fim',cut(render('f',[(0,0,62,.7,100),(.8,0,61,.7,98),(1.6,0,60,.7,96),(2.4,0,59,2,94),(2.4,1,43,2,90)],132,{0:57,1:58}),2.6))

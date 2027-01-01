@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>Rodas no Ar</title>
+<meta name="claude:search" content="Rodas no Ar é um jogo de corridas de carrinhos em 3D, vistas de cima, numa mesa de almoço com pratos, copos e talheres. Escolhe-se uma personagem animal, apanham-se poderes e corre-se contra três adversários, com joystick e acelerador. Top-down 3D toy car racing game, arcade racer, em português, colorido.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="description" content="Corridas de carrinhos em cima da mesa do almoço.">
+<meta name="theme-color" content="#141c3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+@font-face{font-family:Rubik;src:url(lib/rubik-latin-wght-normal.woff2) format("woff2");font-weight:300 900;font-display:swap}
+@font-face{font-family:Rubik;src:url(lib/rubik-latin-wght-italic.woff2) format("woff2");font-weight:300 900;font-style:italic;font-display:swap}
+:root{--ink:#141c3a;--tomate:#e8301c;--gema:#ffc21a;--creme:#fffaf0;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);color-scheme:light}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--ink)}
+body{position:fixed;inset:0;font:500 17px/1.35 Rubik,system-ui,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
+#jogo{position:absolute;inset:0;width:100%;height:100%;display:block}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:4px solid #1f9ed1;outline-offset:3px}
+.ecra{position:absolute;inset:0;overflow-y:auto;touch-action:pan-y;display:flex;padding:calc(14px + var(--st)) calc(18px + var(--sr)) calc(14px + var(--sb)) calc(18px + var(--sl))}
+.ecra>*{margin:auto}
+.ecra,#hud,#comandos{visibility:hidden}.pronto #carrega{display:none}.pronto .ecra,.pronto #hud,.pronto #comandos{visibility:visible}
+#carrega,#falha{position:absolute;inset:0;margin:auto;height:5em;padding:0 30px;color:#fff;text-align:center}
+#carrega{font-size:20px;font-weight:700;height:1.4em}
+.bt{border:0;border-radius:14px;padding:12px 24px;min-height:50px;font-weight:700;font-size:18px;background:#fff;box-shadow:0 2px 10px #0003;transition:transform .1s}
+.bt:active{transform:scale(.96)}
+.bt.sim{background:var(--tomate);color:#fff}
+.bt:disabled{opacity:.5}
+.cartao{background:var(--creme);border-radius:24px;padding:20px;width:min(100%,720px);box-shadow:0 18px 60px #0007}
+h2{font-size:26px;font-weight:900;font-style:italic;letter-spacing:-.02em;line-height:1.15;text-wrap:balance}
+.linha{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#titulo{background:linear-gradient(#141c3a00 25%,#141c3acc)}
+#titulo>div{display:flex;flex-direction:column;align-items:center;gap:24px;margin-bottom:calc(4vh + 4px)}
+#logo{display:flex;flex-direction:column;align-items:center;font-weight:900;font-style:italic;font-size:clamp(58px,min(19vw,25vh),138px);line-height:.84;letter-spacing:-.045em;color:#fff;transform:rotate(-4deg);filter:drop-shadow(0 .035em 0 #a61a0b) drop-shadow(0 .09em .09em #0008)}
+#logo span+span{color:var(--gema);margin-left:.7em}
+.menu{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+#btJogar{font-size:25px;font-weight:900;font-style:italic;padding:13px 50px}
+#btDef{position:relative}
+#novo{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:var(--gema);border:3px solid var(--ink)}
+#escolha{background:linear-gradient(100deg,#141c3a00 45%,#141c3a99)}
+#escolha .cartao{width:min(52%,430px);margin:auto 0 auto auto;padding:16px 18px}
+#btEscVoltar{position:absolute;left:calc(16px + var(--sl));top:calc(14px + var(--st));margin:0}
+#lista{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:10px 0 8px}
+.pessoa{border:3px solid transparent;border-radius:14px;background:#efe8da;padding:2px 0 5px;display:flex;flex-direction:column;align-items:center;font-size:14px;font-weight:700;min-width:0}
+.pessoa canvas{width:100%!important;height:auto!important;aspect-ratio:1}
+.pessoa[aria-pressed=true]{border-color:var(--tomate);background:#fff}
+.barras{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;align-items:center;font-size:15px}
+.barras i{height:8px;border-radius:9px;background:linear-gradient(var(--tomate),var(--tomate)) 0/calc(var(--v)*100%) 100% no-repeat #e6dcc8}
+#lema{font-weight:700;font-style:italic;margin-bottom:6px}
+#formNome{margin-top:8px}#formNome label{font-size:15px}
+#formNome div{display:flex;gap:8px}
+#nome{flex:1;min-width:0;border:2px solid var(--ink);border-radius:14px;background:#fff;padding:9px 13px;font-size:18px;font-weight:800;-webkit-user-select:text;user-select:text}
+#nome::placeholder{color:#6f7794}
+.circ{margin-top:12px;background:#fff;border-radius:20px;padding:13px 16px}
+.circ h3{font-size:20px;font-weight:900}
+.pistas{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin-top:12px;padding:0;list-style:none}
+.pistas li{border-radius:13px;padding:9px 10px;font-size:15px;line-height:1.25;display:flex;flex-direction:column;justify-content:space-between;gap:4px;background:#efe9da;color:#5a5f7c}
+.pistas li.pronta{background:var(--gema);color:var(--ink);font-weight:800}
+.pistas small{font-size:14px}
+.nota{font-size:15px;color:#4a5175}
+#resNota{text-align:center;margin-bottom:10px}#resNota:empty{display:none}
+.a-correr,.a-correr *{touch-action:none!important}
+#resLista{list-style:none;padding:0;margin:12px 0;display:grid;gap:6px}
+#resLista li{display:grid;grid-template-columns:34px 40px 1fr auto;gap:10px;align-items:center;background:#fff;border-radius:14px;padding:2px 16px 2px 12px;font-size:18px}
+#resLista .eu{background:var(--gema)}
+#resLista strong{font-size:21px;font-weight:900}
+#resLista span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.op{display:flex;justify-content:space-between;align-items:center;padding:9px 0;min-height:48px;font-size:18px}
+.op input{appearance:none;-webkit-appearance:none;width:58px;height:34px;border-radius:20px;background:#b9b6ab;position:relative;cursor:pointer;transition:background .15s}
+.op input::after{content:"";position:absolute;left:4px;top:4px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .15s}
+.op input:checked{background:#2fa37c}.op input:checked::after{transform:translateX(24px)}
+#definicoes .cartao,#pausa .cartao,#resultado .cartao{max-width:470px}
+#definicoes p+p,#definicoes .bloco{margin-top:12px}
+#pausa{background:#141c3a99}#pausa .cartao{display:grid;gap:13px;max-width:330px;text-align:center}
+#hud{position:absolute;inset:0;pointer-events:none;color:#fff}
+.placa{position:absolute;top:calc(10px + var(--st));left:calc(14px + var(--sl));display:flex;gap:12px;align-items:baseline;background:#141c3ad9;border-radius:16px;padding:4px 15px}
+#pos{font-size:34px;font-weight:900;line-height:1.2;color:var(--gema);min-width:1.4em}
+#volta{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums}
+#mapa{position:absolute;top:calc(10px + var(--st));right:calc(70px + var(--sr));width:120px;height:84px}
+#aviso{position:absolute;left:0;right:0;top:24%;text-align:center;font-weight:900;font-size:clamp(34px,8vmin,62px);line-height:1;-webkit-text-stroke:.18em var(--ink);paint-order:stroke fill}
+.pop{animation:pop .28s cubic-bezier(.2,1.7,.4,1)}@keyframes pop{from{transform:scale(.4)}}
+#comandos{position:absolute;inset:0;touch-action:none}
+#stick,#pedal,#poder{position:absolute;border-radius:50%}
+#stick{left:calc(44px + var(--sl));bottom:calc(24px + var(--sb));width:134px;height:134px;background:#0b112a66;border:3px solid #ffffff8c;pointer-events:none}
+#stick::before{content:"";position:absolute;inset:14px;border-radius:50%;border:2px dashed #ffffff40}
+#knob{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px;border-radius:50%;background:radial-gradient(circle at 38% 30%,#fff,#d9deea 60%,#aeb6ca);box-shadow:0 5px 12px #0007}
+#stick.on{border-color:#fff}
+#pedal{right:calc(26px + var(--sr));bottom:calc(24px + var(--sb));width:112px;height:112px;background:radial-gradient(circle at 40% 30%,#ff6a4f,#e8301c 62%,#b51d0c);border:4px solid #fff;color:#fff;display:grid;place-items:center;font-weight:900;font-style:italic;font-size:17px;pointer-events:none;box-shadow:0 7px 18px #0006;transition:transform .08s}
+#pedal.on{transform:scale(.9);filter:brightness(1.12)}
+#poder{right:calc(118px + var(--sr));bottom:calc(112px + var(--sb));width:78px;height:78px;border:3px solid #ffffff73;background:#0b112a66;padding:0;touch-action:none}
+#poder canvas{width:70px;height:70px;display:block;margin:auto}
+#poder.cheio{border:4px solid #fff;background:var(--gema);animation:pop .28s;box-shadow:0 5px 16px #0006}
+.trocado #stick{left:auto;right:calc(30px + var(--sr))}.trocado #pedal{right:auto;left:calc(26px + var(--sl))}.trocado #poder{right:auto;left:calc(118px + var(--sl))}
+#dicas{position:absolute;inset:0;pointer-events:none;font-weight:700;color:#fff;text-align:center;text-shadow:0 1px 6px #000c}
+#dicas p{position:absolute;bottom:calc(172px + var(--sb));width:190px}
+#dicas p:first-child{left:calc(4px + var(--sl))}#dicas p:last-child{right:calc(0px + var(--sr));bottom:calc(200px + var(--sb));width:170px}
+.trocado #dicas p:first-child{left:auto;right:4px}.trocado #dicas p:last-child{right:auto;left:0}
+#btPausa{position:absolute;top:calc(10px + var(--st));right:calc(14px + var(--sr));width:48px;height:48px;border:0;border-radius:15px;background:#141c3ad9;display:flex;gap:6px;align-items:center;justify-content:center}
+#btPausa i{width:6px;height:19px;border-radius:3px;background:#fff}
+@media (max-aspect-ratio:1/1){#escolha{align-items:flex-end;background:linear-gradient(#141c3a00 45%,#141c3a99)}#escolha .cartao{width:100%;margin:auto 0 0}#lista{grid-template-columns:repeat(3,1fr)}.pessoa canvas{width:64px!important}}
+@media (max-height:430px){.cartao{padding:13px 16px}h2{font-size:22px}#titulo>div{gap:16px}#resLista{gap:4px;margin:8px 0}#lista{margin:6px 0}}
+@media (prefers-reduced-motion:reduce){.pop,#poder.cheio{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="jogo" aria-hidden="true"></canvas>
+
+<p id="carrega">A pôr a mesa…</p>
+<p id="falha" hidden>Não consegui ligar o 3D neste telemóvel. Fecha outros separadores e abre o jogo outra vez.</p>
+
+<div id="hud" hidden>
+  <div class="placa"><span id="pos">1º</span><span>Volta <span id="volta">1/3</span></span></div>
+  <canvas id="mapa" width="240" height="168" aria-hidden="true"></canvas>
+  <div id="aviso" role="status"></div>
+</div>
+<div id="comandos" hidden>
+  <div id="stick"><div id="knob"></div></div>
+  <div id="pedal">Acelera</div>
+  <div id="dicas" hidden><p>Aponta para onde queres ir</p><p>Carrega para acelerar</p></div>
+  <button id="poder" type="button" aria-label="Sem poder"><canvas id="poderCv" width="192" height="192"></canvas></button>
+  <button id="btPausa" type="button" aria-label="Pausa"><i></i><i></i></button>
+</div>
+
+<section class="ecra" id="titulo"><div>
+  <h1 id="logo"></h1>
+  <div class="menu"><button class="bt sim" id="btJogar" type="button">Jogar</button><button class="bt" id="btDef" type="button">Definições<span id="novo" hidden></span></button></div>
+</div></section>
+
+<section class="ecra" id="escolha" hidden>
+  <button class="bt" id="btEscVoltar" type="button">Voltar</button>
+  <div class="cartao">
+    <h2>Quem vai ao volante?</h2>
+    <div id="lista"></div>
+    <p id="lema"></p>
+    <div class="barras"><span>Velocidade</span><i id="bVel"></i><span>Curvas</span><i id="bCurva"></i><span>Peso</span><i id="bPeso"></i></div>
+    <form id="formNome"><label for="nome">O teu nome</label><div><input id="nome" maxlength="12" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button class="bt sim">Continuar</button></div></form>
+  </div>
+</section>
+
+<section class="ecra" id="tacas" hidden><div class="cartao">
+  <div class="linha"><h2>Escolhe o circuito</h2><button class="bt" id="btTacasVoltar" type="button">Voltar</button></div>
+  <div id="circuitos"></div>
+</div></section>
+
+<section class="ecra" id="resultado" hidden><div class="cartao">
+  <h2 id="resTitulo"></h2><p class="nota" id="resTempo"></p><ol id="resLista"></ol><p class="nota" id="resNota"></p>
+  <div class="menu"><button class="bt sim" id="btOutra" type="button">Correr outra vez</button><button class="bt" id="btMenu" type="button">Menu</button></div>
+</div></section>
+
+<section class="ecra" id="pausa" hidden><div class="cartao">
+  <h2>Pausa</h2><button class="bt sim" id="btContinuar" type="button">Continuar</button><button class="bt" id="btReiniciar" type="button">Recomeçar</button><button class="bt" id="btSair" type="button">Sair da corrida</button>
+</div></section>
+
+<section class="ecra" id="definicoes" hidden><div class="cartao">
+  <div class="linha"><h2>Definições</h2><button class="bt" id="btDefVoltar" type="button">Voltar</button></div>
+  <label class="op">Música<input type="checkbox" id="musica" role="switch"></label>
+  <label class="op">Efeitos e motor<input type="checkbox" id="efeitos" role="switch"></label>
+  <label class="op">Ajuda na condução<input type="checkbox" id="ajuda" role="switch"></label>
+  <label class="op">Trocar os lados dos comandos<input type="checkbox" id="trocar" role="switch"></label>
+  <p class="nota">Não ouves nada? Vê se o telemóvel está em silêncio.</p>
+  <div class="bloco linha"><span id="versao"></span><button class="bt sim" id="btAtualizar" type="button">Procurar atualizações</button></div>
+  <p class="nota" id="updMsg" role="status"></p>
+  <p class="nota" id="instalar">Para instalar no iPhone, abre esta página no Safari, toca em Partilhar e escolhe “Adicionar ao ecrã principal”. Depois abre o jogo uma vez pelo ícone, com internet, e passa a funcionar offline.</p>
+  <p class="nota">O joystick aponta para onde queres ir e o botão vermelho acelera. Larga o acelerador para abrandar. O botão redondo por cima usa o poder que apanhaste.</p>
+</div></section>
+
+<script src="version.js"></script>
+<script src="audio.js"></script>
+<script src="lib/three.js"></script>
+<script src="dados.js"></script>
+<script src="track.js"></script>
+<script src="cena.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

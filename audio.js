@@ -1,0 +1,51 @@
+'use strict';
+// Música gravada com instrumentos reais e efeitos em ficheiros (pasta som/). Ver ferramentas/som.py.
+const Sound = (() => {
+  const LOOPS = { corrida: 46.829268, menu: 33.103448, quarto: 51.2 }, FX = ['motor', 'derrapa', 'choque', 'loica', 'turbo', 'bolha', 'azeite', 'fermento', 'ervilhas', 'piao', 'queda', 'salto', 'aterra', 'clique', 'apanha', 'volta', 'conta', 'ja', 'vitoria', 'fim'];
+  const VOL = { clique: .35, conta: .6, ja: .7, apanha: .5, volta: .5, choque: .55, loica: .45, turbo: .6, bolha: .55, azeite: .6, fermento: .55, ervilhas: .5, piao: .5, queda: .5, salto: .4, aterra: .6, vitoria: .8, fim: .7 };
+  const raw = {}, buf = {}, on = { music: true, fx: true };
+  let ac, musicBus, fxBus, duck, eng, want = 'menu', playing = null, rate = 1;
+  // Descarrega já, descodifica no primeiro toque.
+  for (const n of [...Object.keys(LOOPS), ...FX]) raw[n] = fetch('som/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).catch(() => null);
+
+  function init() {
+    if (ac) { if (ac.state !== 'running') ac.resume().catch(() => {}); return; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    ac = new AC();
+    const out = ac.createDynamicsCompressor(); out.threshold.value = -10; out.ratio.value = 5; out.connect(ac.destination);
+    musicBus = ac.createGain(); duck = ac.createGain(); musicBus.connect(duck); duck.connect(out); fxBus = ac.createGain(); fxBus.connect(out);
+    musicBus.gain.value = fxBus.gain.value = 0; apply();
+    for (const n in raw) raw[n].then(b => b && ac.decodeAudioData(b)).then(b => { if (!b) return; buf[n] = b; if (n === want) music(want); if (buf.motor && buf.derrapa && !eng) engineStart(); }).catch(() => {});
+    ac.resume().catch(() => {});
+  }
+  function apply() { if (!ac) return; musicBus.gain.setTargetAtTime(on.music ? .42 : 0, ac.currentTime, .05); fxBus.gain.setTargetAtTime(on.fx ? 1 : 0, ac.currentTime, .03); }
+  function music(name) {
+    want = name; if (!ac || !buf[name] || (playing && playing.name === name)) return;
+    const t = ac.currentTime;
+    if (playing) { playing.g.gain.setTargetAtTime(0, t, .12); playing.s.stop(t + .8); }
+    const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf[name]; s.loop = true; s.loopStart = .25; s.loopEnd = .25 + LOOPS[name]; s.playbackRate.value = rate;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + .05); s.connect(g); g.connect(musicBus); s.start(t, .26); playing = { name, s, g };
+  }
+  function engineStart() {
+    const loop = n => { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf[n]; s.loop = true; s.loopStart = .1; s.loopEnd = 1.1; g.gain.value = 0; s.connect(g); s.start(0, .1); return { s, g }; };
+    const m = loop('motor'), d = loop('derrapa'), f = ac.createBiquadFilter(); f.type = 'lowpass'; m.g.connect(f); f.connect(fxBus); d.g.connect(fxBus); eng = { m, d, f };
+  }
+  return {
+    init, on, apply, music,
+    rate(v) { rate = v; if (playing) playing.s.playbackRate.setTargetAtTime(v, ac.currentTime, .2); },
+    fx(n, vol = 1) {
+      if (!ac || !on.fx || !buf[n] || ac.state !== 'running') return;
+      const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf[n]; g.gain.value = (VOL[n] || .5) * vol;
+      if (n === 'choque' || n === 'loica') s.playbackRate.value = .9 + Math.random() * .25;
+      s.connect(g); g.connect(fxBus); s.start();
+      if (n === 'vitoria' || n === 'fim') { const t = ac.currentTime; duck.gain.setTargetAtTime(.25, t, .05); duck.gain.setTargetAtTime(1, t + 2.6, .5); }
+    },
+    engine(speed, slide, gas, active) {
+      if (!eng) return; const t = ac.currentTime;
+      eng.m.s.playbackRate.setTargetAtTime(.75 + speed / 300, t, .07); eng.f.frequency.setTargetAtTime(500 + speed * 4 + (gas ? 1200 : 0), t, .08);
+      eng.m.g.gain.setTargetAtTime(active ? (gas ? .2 : .1) : 0, t, .07); eng.d.g.gain.setTargetAtTime(active ? Math.min(.13, Math.max(0, slide - 80) / 900) : 0, t, .05);
+    },
+    suspend() { if (ac) ac.suspend().catch(() => {}); },
+    get state() { return ac ? ac.state : 'none'; }, get loaded() { return Object.keys(buf).length; },
+  };
+})();

@@ -1,0 +1,14 @@
+# Rodas no Ar
+
+Corridas de carrinhos em 3D, vistas de cima, para jogar no telemóvel, também offline. Jogo original: nome, personagens, pistas, modelos, sons e música próprios.
+
+- `track.js`: pistas e circuitos. Cada circuito tem 5 pistas; junta-se uma com a sua definição e o campo `def` em `CIRCUITOS`.
+- `cena.js`: tudo o que se vê em 3D. `game.js`: condução, adversários, poderes e ecrãs. `dados.js`: personagens.
+- `audio.js` e `som/`: música e efeitos, gerados por `ferramentas/som.py`.
+- `sw.js`: modo offline e atualizações.
+
+Para publicar uma versão nova, muda `VERSION` em `version.js`. Ficheiros novos entram também na lista `FILES` de `sw.js`.
+
+Para experimentar no computador: `npx http-server .`
+
+Usa three.js (MIT), o tipo de letra Rubik (OFL) e amostras do FluidR3 GM de Frank Wen (MIT) nos instrumentos.

@@ -1,0 +1,25 @@
+importScripts('version.js');
+const PREFIX = 'rodas-no-ar-';
+const CACHE = PREFIX + VERSION;
+const FILES = ['./', 'index.html', 'version.js', 'audio.js', 'dados.js', 'track.js', 'cena.js', 'game.js',
+  'lib/three.js', 'lib/rubik-latin-wght-normal.woff2', 'lib/rubik-latin-wght-italic.woff2',
+  ...['corrida', 'quarto', 'menu', 'motor', 'derrapa', 'choque', 'loica', 'turbo', 'bolha', 'azeite', 'fermento', 'ervilhas', 'piao', 'queda', 'salto', 'aterra', 'clique', 'apanha', 'volta', 'conta', 'ja', 'vitoria', 'fim'].map(n => 'som/' + n + '.mp3'),
+  'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png'];
+
+self.addEventListener('install', e => e.waitUntil(
+  caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))
+));
+// A versão nova só entra quando a jogadora carrega em "Atualizar agora".
+self.addEventListener('message', e => { if (e.data === 'atualizar') self.skipWaiting(); });
+self.addEventListener('activate', e => e.waitUntil(
+  caches.keys()
+    .then(ks => Promise.all(ks.filter(k => k.startsWith(PREFIX) && k !== CACHE).map(k => caches.delete(k))))
+    .then(() => self.clients.claim())
+));
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  e.respondWith(caches.open(CACHE).then(async c =>
+    (await c.match(e.request, { ignoreSearch: true })) ||
+    (e.request.mode === 'navigate' && await c.match('index.html')) ||
+    fetch(e.request)));
+});
