@@ -44,13 +44,13 @@ const Rede = (() => {
     c.ouve = (f, g) => { c.recebe = f; c.caiu = g; if (morta) g(); else for (const m of c.fila.splice(0)) f(m); }; return c;
   }
 
-  // cria uma sala e devolve o código; chega(conversa) é chamado por cada pessoa que entra, se aceita() disser que há lugar
+  // cria uma sala e devolve o código; chega(conversa) é chamado por cada pessoa que entra, se aceita() não der uma razão para recusar
   async function criar(aceita, chega) {
     const meus = meusPublicos().catch(() => []);
     for (let n = 0; n < 4; n++) {
       const codigo = String(10000 + crypto.getRandomValues(new Uint32Array(1))[0] % 90000), p = posto(cfg.prefixo + codigo);
       p.p.on('connection', con => { vigia(con.peerConnection, meus); const c = conversa(con);
-        c.pronta.then(() => { const erro = (con.metadata || {}).versao !== VERSION ? 'versao' : !aceita() ? 'cheia' : ''; c.manda({ erro }); if (erro) setTimeout(c.fecha, 1500); else chega(c); }, () => {}); });
+        c.pronta.then(() => { const erro = (con.metadata || {}).versao !== VERSION ? 'versao' : aceita(); c.manda({ erro }); if (erro) setTimeout(c.fecha, 1500); else chega(c); }, () => {}); });
       try { await p.pronto; return { codigo, fecha: p.fecha }; } catch (e) { p.fecha(); if (e.message !== 'ocupado') throw e; }
     }
     throw new Error('servico');

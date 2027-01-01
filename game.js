@@ -553,7 +553,7 @@ function modos() {
   um('livre', 'Modo livre', 'Escolhe a pista que quiseres, de qualquer circuito.', CIRCUITOS.slice(0, 6).map((c, i) => c.pistas[(i * 2 + 1) % 5]));
   um('comp', 'Competição', 'Faz um circuito completo, soma pontos e luta pelo primeiro lugar.', circ.pistas);
   const m = el('button', 'modo muitos'), f = el('div', 'fotos'), t = el('div', 'texto'), sem = !navigator.onLine || !window.RTCPeerConnection; m.type = 'button'; m.disabled = sem; for (const n of ['parque', 'aneis']) { const im = el('img'); im.src = 'img/' + n + '.jpg'; im.alt = ''; f.append(im); }
-  t.append(el('h3', '', 'Multiplayer'), el('p', '', sem ? 'Precisa de internet para os aparelhos se encontrarem.' : 'Corre contra alguém em casa, cada um no seu telemóvel ou tablet.')); m.append(f, t); m.onclick = () => { Sound.init(); Sound.fx('clique'); Multi.abre(); }; w.append(m);
+  t.append(el('h3', '', 'Multiplayer'), el('p', '', sem ? 'Precisa de internet para os aparelhos se encontrarem.' : 'Até 4 pessoas em casa, cada uma no seu telemóvel ou tablet.')); m.append(f, t); m.onclick = () => { Sound.init(); Sound.fx('clique'); Multi.abre(); }; w.append(m);
   show('modo');
 }
 // Página que explica tudo o que pode sair das caixas.
