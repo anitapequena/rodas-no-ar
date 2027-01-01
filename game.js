@@ -343,6 +343,21 @@ function stepCar(c, dt) {
   }
 }
 
+// debaixo de água: os polvos atiram tinta ao carro mais perto, que ainda se pode desviar, e os carros deitam bolhas
+function jorros(dt) {
+  const r = race; r.jatos = r.jatos || [];
+  if (T.def.mar && !(r.tick % 9)) for (const c of r.cars) if (alive(c)) r.parts.push({ up: c.h + 16, x: c.x - Math.cos(c.a) * 30, y: c.y - Math.sin(c.a) * 30, vx: -c.vx * .1, vy: -c.vy * .1, r: 2 + Math.random() * 4, col: '#e8fbff', t: .7 });
+  r.movers.forEach((m, i) => {
+    if (!PECAS.JORRO.has(m.t) || r.count > 0) return; if (m.esp === undefined) m.esp = 1.5 + i * .8; m.esp -= dt; if (m.esp > 0) return;
+    let alvo = null, bd = 430; for (const c of r.cars) if (alive(c) && !c.end) { const d = Math.hypot(c.x - m.x, c.y - m.y); if (d < bd && d > 90) { bd = d; alvo = c; } } if (!alvo) return;
+    m.esp = 3.6; const q = bd / 420, a = Math.atan2(alvo.y + alvo.vy * q * .75 - m.y, alvo.x + alvo.vx * q * .75 - m.x); r.jatos.push({ x: m.x, y: m.y, vx: Math.cos(a) * 420, vy: Math.sin(a) * 420, t: 1.3 }); burst(m.x, m.y, '#3a2070', 10, 120, 40); const me = r.cars.find(c => c.me); if (me && Math.hypot(me.x - m.x, me.y - m.y) < 600) Sound.fx('ervilhas', .7);
+  });
+  for (const j of r.jatos) {
+    j.t -= dt; j.x += j.vx * dt; j.y += j.vy * dt; for (let i = 0; i < 2; i++) r.parts.push({ up: 22, x: j.x + Math.random() * 16 - 8, y: j.y + Math.random() * 16 - 8, vx: j.vx * .2, vy: j.vy * .2, r: 7 + Math.random() * 9, col: i ? '#2a1a5a' : '#5a34a8', t: .32 });
+    for (const c of r.cars) if (j.t > 0 && alive(c) && c.h < 70 && Math.hypot(c.x - j.x, c.y - j.y) < 36) { j.t = 0; burst(c.x, c.y, '#2a1a5a', 16); if (!c.gente && !c.me || c.ink > 0 || c.ghost > 0 || c.rocket > 0 || c.end || Multi.on && Multi.papel !== 'mestre') continue; if (c.shield > 0) { Multi.diz(['salvo', qual(c)]); salvou(c); } else { Multi.diz(['azar', qual(c), 'tinta']); aplicaAzar(c, 'tinta'); } }
+  }
+  r.jatos = r.jatos.filter(j => j.t > 0);
+}
 function stepWorld(dt) {
   const r = race; r.t += r.count > 0 ? 0 : dt; r.tick = (r.tick || 0) + 1; r.clock = (r.clock || 0) + dt;
   if (r.count > 0 && !(Multi.on && Multi.espera)) { r.count -= dt; const n = Math.ceil(r.count); if (n < r.beep) { r.beep = n; if (n > 0 && n < 4) { Sound.fx('conta'); say(String(n), .8); } if (n <= 0) { Sound.fx('ja'); say('Já!', .9); $('dicas').hidden = true; } } }
@@ -358,6 +373,7 @@ function stepWorld(dt) {
     for (const c of r.cars) if (a.jump <= 0 && alive(c) && c.h < 15 && Math.hypot(c.x - a.x, c.y - a.y) < 30) { a.jump = .6; if (!c.big && c.rocket <= 0) { c.vx *= .75; c.vy *= .75; } }
   }
   if (!dt) return;
+  jorros(dt);
   if (r.tempo !== null && r.count <= 0 && !r.done) {
     const a = Math.ceil(r.tempo); r.tempo -= dt; r.mais = Math.max(0, r.mais - dt); const b = Math.ceil(r.tempo); if (b < a && b > 0 && b <= 10) Sound.fx('conta', b <= 5 ? 1 : .5);
     if (r.tempo <= 0) { r.tempo = 0; acabou(); }

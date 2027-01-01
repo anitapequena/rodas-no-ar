@@ -372,10 +372,10 @@ const View = (() => {
     const o = d.moveis.find(m => m.orbita); if (o) { const q = o.orbita, sl = []; for (const e of [-.3, .3]) { const c = new THREE.CatmullRomCurve3(Array.from({ length: 48 }, (_, i) => { const a = i / 48 * TAU, n = Math.hypot(q.ry * Math.cos(a), q.rx * Math.sin(a)); return V((q.x + q.rx * Math.cos(a)) * U + e * q.ry * Math.cos(a) / n, .1, (q.y + q.ry * Math.sin(a)) * U + e * q.rx * Math.sin(a) / n); }), true); const m = new THREE.Mesh(new THREE.TubeGeometry(c, 120, .05, 6, true), new THREE.MeshStandardMaterial({ color: '#e9edf5', metalness: .8, roughness: .3 })); m.castShadow = m.receiveShadow = true; root.add(m); }
       for (let i = 0; i < 44; i++) { const a = i / 44 * TAU; sl.push({ x: (q.x + q.rx * Math.cos(a)) * U, y: .065, z: (q.y + q.ry * Math.sin(a)) * U, ry: -Math.atan2(q.ry * Math.cos(a), -q.rx * Math.sin(a)) }); } root.add(instances(rbox(.16, .06, .95, .02), new THREE.MeshStandardMaterial({ color: '#d39a55', roughness: .7 }), sl, false)); }
   }
-  function luz(l = { sol: ['#ffe2b8', 3.1], env: .55, amb: .55, fundo: '#3a3138' }) { sun.color.set(l.sol[0]); sun.intensity = l.sol[1]; scene.environmentIntensity = l.env; hemi.intensity = l.amb; scene.background.set(l.fundo); }
+  function luz(l = { sol: ['#ffe2b8', 3.1], env: .55, amb: .55, fundo: '#3a3138' }) { sun.color.set(l.sol[0]); sun.intensity = l.sol[1]; scene.environmentIntensity = l.env; hemi.intensity = l.amb; scene.background.set(l.fundo); scene.fog = l.nevoa ? new THREE.Fog(...l.nevoa) : null; }
   function load(track) {
     T = track; if (world) { scene.remove(world.root); world.root.traverse(o => o.geometry && o.geometry.dispose()); }
-    const d = T.def, root = new THREE.Group(), R = rnd(77), w = d.w * U, h = d.h * U; world = { root, movers: [], ants: [], boxes: [], cars: new Map() }; scene.add(root);
+    const d = T.def, root = new THREE.Group(), R = rnd(77), w = d.w * U, h = d.h * U; world = { root, anima: [], movers: [], ants: [], boxes: [], cars: new Map() }; scene.add(root);
     const th = TEMAS[d.tema], toys = d.tema === 'quarto'; if (toys) roomFloor(root, d, w, h); else if (d.tema === 'banho') bathFloor(root, w, h); else if (!th.chao && !th.flutua) tableTop(root, w, h, th);
     PECAS.cenario(th, { root, T, w, h, U, tex, instances, sph, cyl, rbox: (x, y, z, r = .05) => new THREE.RoundedBoxGeometry(x, y, z, 1, r), cone, torus, cutPos, world }); luz(th.luz);
     if (th.janela) { const win = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshBasicMaterial({ map: tex.window, color: '#ffcf8a', transparent: true, opacity: th.janela, blending: THREE.AdditiveBlending, depthWrite: false })); win.rotation.x = -Math.PI / 2; for (const [x, z] of [[17, 14], [46, 25]]) { const q = win.clone(); q.position.set(x, .012, z); root.add(q); } }
@@ -493,7 +493,7 @@ const View = (() => {
   const tmp = new THREE.Object3D(), tc = new THREE.Color(), hidden = new THREE.Matrix4().makeScale(0, 0, 0);
   function sync(race, dt) {
     for (const t of world.tapas || []) t.m.offset.y = (t.m.offset.y - t.v * dt) % 1;
-    t += dt; if (crew !== race) setRace(race);
+    t += dt; if (crew !== race) setRace(race); for (const f of world.anima) f(t);
     for (const [c, m] of world.cars) {
       const u = m.g.userData, fs = c.fall > 0 ? c.fall / .95 : 1, f = c.vx * Math.cos(c.a) + c.vy * Math.sin(c.a), drop = c.fall > 0 ? (1 - fs) ** 2 * 22 : 0;
       const zw = pousa(m.g, c.x, c.y, (c.h || 0) + 2.5, c.a, c.prog); m.zw = zw; if (!zw) m.g.position.y -= drop; if (!c.air && T.escada && T.escada(c.prog)) m.g.position.y += Math.abs(Math.sin(c.prog * Math.PI / 34)) * .09; m.tilt += (-c.steer * clamp(f / 300, 0, 1) * .13 - m.tilt) * Math.min(1, dt * 9); const pt = c.pitch || 0; m.pitch += (pt - m.pitch) * Math.min(1, dt * 10);

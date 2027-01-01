@@ -21,7 +21,7 @@ const OFICINA = (() => {
         t: (r, q, c, p, rot, m = 'gloss', arc) => add(m, new THREE.TorusGeometry(r, q, 8, r > .5 ? 30 : 18, arc), c, p, rot),
         l: (pts, c, p, m = 'soft', q = 26, rot) => add(m, lathe(pts.reduce((a, [x, y], i) => { const [u, v] = pts[(i + 1) % pts.length]; return a + x * v - u * y; }, 0) < 0 ? [...pts].reverse() : pts, q), c, p, rot),
         f: (pts, d, c, p, rot, m = 'soft') => { const s = new THREE.Shape(); pts.forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y)); add(m, slab(s, d, Math.min(.04, d * .2), 1), c, p, rot); },
-        pedra: (r, c, p, e = 1, q = 1) => add('rough', lumpy(sph(r, 14, 10), r * .22, 3, q), c, p, [q, q * 2, 0], e),
+        pedra: (r, c, p, e = 1, q = 1) => add('rough', lumpy(sph(r, 14, 10), r * .22, 3, q), c, p, [0, q * 2, 0], e),
         liga(p, q, r1, r2, c, m = 'soft') { const A = V(...p), B = V(...q), d = B.clone().sub(A), l = d.length(), u = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize())); add(m, cyl(r2, r1, l, n(Math.max(r1, r2))), c, A.add(B).multiplyScalar(.5).toArray(), [u.x, u.y, u.z]); },
         fio(ps, r, c, m = 'soft', fim = r) { for (let i = 0; i < ps.length - 1; i++) { const u = r + (fim - r) * i / (ps.length - 1), v = r + (fim - r) * (i + 1) / (ps.length - 1); o.liga(ps[i], ps[i + 1], u, v, c, m); if (i) o.s(u * 1.02, c, ps[i], 1, undefined, m); } },
         em: (x, y, z, s = 1, ry = 0, rx = 0, rz = 0) => { const m = new THREE.Matrix4().compose(V(x, y, z), E([rx, ry, rz]), V(s, s, s)); return desenho(a, mt ? mt.clone().multiply(m) : m); },
