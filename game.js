@@ -39,7 +39,7 @@ function newRace(demo) {
     cars: grid.map((ch, i) => {
       const prog = -70 - i * 62, p = T.at(prog, i % 2 ? 42 : -42);
       const eu = multi ? multi[i].eu : !demo && ch === me;
-      return { ch, me: eu, gente: eu, rem: false, nome: multi ? multi[i].nome : eu ? (save.nome || ch.nome) : ch.nome, x: p.x, y: p.y, a: p.a, vx: 0, vy: 0, steer: 0, prog, cut: null,
+      return { ch, me: eu, gente: eu, rem: false, nome: multi ? nomeDe(ch, multi[i].nome) : eu ? (save.nome || ch.nome) : ch.nome, x: p.x, y: p.y, a: p.a, vx: 0, vy: 0, steer: 0, prog, cut: null,
         spin: 0, boost: 0, shield: 0, big: 0, size: 1, rocket: 0, slow: 0, small: 0, magnet: 0, fizz: 0, rain: 0, ice: 0, goo: 0, flat: 0, ink: 0, carpet: 0, ghost: 0, orbs: 0, glide: 0, pw: null, got: 0, base: 0, onR: false, sx: 0, fall: 0, inv: 0, lost: 0, h: 0, vh: 0, pitch: 0, air: false, stuck: 0, slip: 0, wrong: 0, bump: 0, end: 0, lap: 0,
         seed: Math.random() * 99, want: -1, decided: -1, pace: 1, skill: [.925, .9, .875, .9][i] };
     }),
@@ -65,7 +65,7 @@ function recado(txt, clarao) { // frase no ecrã, com um clarão se for preciso
 }
 function conta(vitima, autor, k) {
   if (!autor || (!vitima.me && !autor.me)) return; const p = PARTIDA[k], e = $('feito'), mau = vitima.me;
-  e.textContent = vitima === autor ? p[2] : mau ? autor.nome + ' apanhou-te com ' + p[1] + '!' : vitima.nome + ' ' + p[0]; e.className = mau ? 'mau' : ''; e.hidden = false; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; feitoT = 2.6; if (!mau) Sound.fx('volta', .6);
+  e.textContent = vitima === autor ? fala(p[2]) : mau ? fala('{0} apanhou-te com {1}!', autor.nome, fala(p[1])) : vitima.nome + ' ' + fala(p[0]); e.className = mau ? 'mau' : ''; e.hidden = false; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; feitoT = 2.6; if (!mau) Sound.fx('volta', .6);
 }
 function hit(c, autor, como) {
   if (Multi.segue() || c.inv > 0 || c.big > 0 || c.rocket > 0 || c.ghost > 0 || c.spin > 0 || !alive(c)) return;
@@ -113,7 +113,7 @@ function azar(c) {
   let n = Math.random() * Object.values(w).reduce((a, b) => a + b), k = 'cola'; for (const q in w) if ((n -= w[q]) < 0) { k = q; break; }
   Multi.diz(['azar', qual(c), k]); aplicaAzar(c, k);
 }
-function salvou(c) { c.shield = 0; burst(c.x, c.y, '#9be3ff', 12); if (c.me) { Sound.fx('bolha'); say('A bolha salvou-te!', 1.2); } }
+function salvou(c) { c.shield = 0; burst(c.x, c.y, '#9be3ff', 12); if (c.me) { Sound.fx('bolha'); say(fala('A bolha salvou-te!'), 1.2); } }
 function aplicaAzar(c, k) {
   const D = PODERES[k].dur; if (k === 'cola') c.goo = D; if (k === 'pneu') c.flat = D; if (k === 'tinta') c.ink = D; if (k === 'tonto') { c.spin = .95; c.inv = Math.max(c.inv, 1.3); }
   burst(c.x, c.y, PODERES[k].cor, 14); if (c.me) { c.pw = { k, t: Math.max(3, D), max: Math.max(3, D) }; c.pega = { k, t: 1.2 }; Sound.fx(PODERES[k].som); say(PODERES[k].nome, 1.2); shake = .3; }
@@ -130,7 +130,7 @@ function applyPower(c, k, qualPar) {
   if (k === 'gasosa') c.fizz = D;
   if (k === 'fantasma') { c.ghost = D; c.spin = c.slip = 0; }
   if (k === 'berlindes') c.orbs = D;
-  if (k === 'nuvem' && order[pos - 1]) hurt(order[pos - 1], 'rain', D, 'Tens uma nuvem em cima!');
+  if (k === 'nuvem' && order[pos - 1]) hurt(order[pos - 1], 'rain', D, fala('Tens uma nuvem em cima!'));
   if (k === 'buzina') { // empurra quem estiver perto para longe
     for (let i = 0; i < 26; i++) { const a = i / 26 * TAU; race.parts.push({ up: c.h + 10, x: c.x, y: c.y, vx: Math.cos(a) * 560, vy: Math.sin(a) * 560, r: 9, col: i % 2 ? '#ffcf57' : '#fff8e0', t: .6 }); }
     for (const o of race.cars) { const dx = o.x - c.x, dy = o.y - c.y, d = Math.hypot(dx, dy) || 1; if (o === c || d > 320 || o.end || o.rocket > 0 || o.big > 0 || o.ghost > 0 || !alive(o)) continue; if (o.shield <= 0 && o.inv <= 0) { const f = o.gente ? 190 : 300; o.vx += dx / d * f; o.vy += dy / d * f; } if (Multi.papel !== 'convidado') hit(o, c, 'buzina'); }
@@ -140,14 +140,14 @@ function applyPower(c, k, qualPar) {
   if (k === 'fermento') { c.big = D; c.small = 0; }
   if (k === 'iman') c.magnet = D;
   if (k === 'tapete') { c.carpet = D; c.slip = c.goo = c.flat = 0; }
-  if (k === 'gelo') hurt(order[0], 'ice', D, 'Congelaram-te!');
+  if (k === 'gelo') hurt(order[0], 'ice', D, fala('Congelaram-te!'));
   if (k === 'patos') for (const [b, l] of [[70, -44], [95, 0], [70, 44]]) race.oils.push({ pato: true, x: c.x - cs * b - sn * l, y: c.y - sn * b + cs * l, h: c.base, a: c.a + l / 40, r: 24, t: 14, own: c, safe: .9 });
   if (k === 'mola') { c.h = Math.max(c.h, c.base) + 1; c.vh = 330; c.air = true; c.glide = 1.6; burst(c.x, c.y, PODERES[k].cor, 12); }
   if (k === 'azeite') for (const [b, l] of [[70, -34], [100, 30]]) race.oils.push({ x: c.x - cs * b - sn * l, y: c.y - sn * b + cs * l, h: c.base, r: 36, t: 14, own: c, safe: .9 });
   if (k === 'ervilhas') for (const d of [-26, 0, 26]) race.peas.push({ prog: c.prog + 40, lane: clamp(T.project(c.x, c.y, c.prog).lane + d, -80, 80), v: Math.hypot(c.vx, c.vy) + 340, x: c.x + cs * 40, y: c.y + sn * 40, h: c.base, t: 2.6, own: c });
-  if (k === 'despertador') for (const o of race.cars) hurt(o, 'slow', D, 'Ficaste em câmara lenta!');
-  if (k === 'pocao') order.slice(0, pos).forEach(o => hurt(o, 'small', D, 'Encolheram-te!'));
-  if (k === 'troca') { const o = race.cars[qualPar] || order[pos - 1]; if (o) { burst(o.x, o.y, PODERES[k].cor, 14); for (const q of ['x', 'y', 'a', 'vx', 'vy', 'prog', 'cut', 'h', 'vh', 'air', 'base', 'onR']) [c[q], o[q]] = [o[q], c[q]]; c.rumo = o.rumo = null; c.marca = o.marca = race.clock; c.inv = o.inv = .8; burst(o.x, o.y, PODERES[k].cor, 14); if (o.me) say('Trocaram de lugar contigo!', 1); } }
+  if (k === 'despertador') for (const o of race.cars) hurt(o, 'slow', D, fala('Ficaste em câmara lenta!'));
+  if (k === 'pocao') order.slice(0, pos).forEach(o => hurt(o, 'small', D, fala('Encolheram-te!')));
+  if (k === 'troca') { const o = race.cars[qualPar] || order[pos - 1]; if (o) { burst(o.x, o.y, PODERES[k].cor, 14); for (const q of ['x', 'y', 'a', 'vx', 'vy', 'prog', 'cut', 'h', 'vh', 'air', 'base', 'onR']) [c[q], o[q]] = [o[q], c[q]]; c.rumo = o.rumo = null; c.marca = o.marca = race.clock; c.inv = o.inv = .8; burst(o.x, o.y, PODERES[k].cor, 14); if (o.me) say(fala('Trocaram de lugar contigo!'), 1); } }
   if (c.me) { c.pw = { k, t: Math.max(3, D), max: Math.max(3, D) }; Sound.fx(PODERES[k].som); say(PODERES[k].nome, 1); }
 }
 
@@ -337,13 +337,13 @@ function stepCar(c, dt) {
   c.lost = s.dist > 235 ? c.lost + dt : 0;
   const v = Math.hypot(c.vx, c.vy); c.stuck = v < 32 && c.spin <= 0 && c.ice <= 0 && c.gas !== false ? c.stuck + dt : 0;
   if (c.lost > 1.3 || c.stuck > (c.me ? 1.6 : 1.1) / (c.slow > 0 ? .5 : 1)) { burst(c.x, c.y, '#fff', 8); respawn(c); }
-  if (c.me) { const p = T.at(c.prog); c.wrong = c.cut === null && c.vx * p.tx + c.vy * p.ty < -60 ? c.wrong + dt : 0; if (c.wrong > 1) say('Dá meia-volta!', .3); }
+  if (c.me) { const p = T.at(c.prog); c.wrong = c.cut === null && c.vx * p.tx + c.vy * p.ty < -60 ? c.wrong + dt : 0; if (c.wrong > 1) say(fala('Dá meia-volta!'), .3); }
 
   const lap = Math.floor(c.prog / T.L);
   if (lap > c.lap) {
     c.lap = lap;
     if (lap >= T.def.voltas && !c.end) { c.end = race.t; Multi.diz(['fim', qual(c), c.end]); if (c.me) finish(); else if (Multi.on && screen === 'resultado') Multi.resultados(); }
-    else if (c.me) { if (race.tempo !== null) race.tempo += race.volta * .88; Sound.fx('volta'); const last = lap === T.def.voltas - 1; say(last ? 'Última volta!' : 'Volta ' + (lap + 1), 1.5); if (last) Sound.rate(1.07); }
+    else if (c.me) { if (race.tempo !== null) race.tempo += race.volta * .88; Sound.fx('volta'); const last = lap === T.def.voltas - 1; say(last ? fala('Última volta!') : fala('Volta {0}', lap + 1), 1.5); if (last) Sound.rate(1.07); }
   }
 }
 
@@ -364,7 +364,7 @@ function jorros(dt) {
 }
 function stepWorld(dt) {
   const r = race; r.t += r.count > 0 ? 0 : dt; r.tick = (r.tick || 0) + 1; r.clock = (r.clock || 0) + dt;
-  if (r.count > 0 && !(Multi.on && Multi.espera)) { r.count -= dt; const n = Math.ceil(r.count); if (n < r.beep) { r.beep = n; if (n > 0 && n < 4) { Sound.fx('conta'); say(String(n), .8); } if (n <= 0) { Sound.fx('ja'); say('Já!', .9); $('dicas').hidden = true; } } }
+  if (r.count > 0 && !(Multi.on && Multi.espera)) { r.count -= dt; const n = Math.ceil(r.count); if (n < r.beep) { r.beep = n; if (n > 0 && n < 4) { Sound.fx('conta'); say(String(n), .8); } if (n <= 0) { Sound.fx('ja'); say(fala('Já!'), .9); $('dicas').hidden = true; } } }
   for (const m of r.movers) {
     if (m.orbita) { const o = m.orbita, w = TAU / m.per, q = r.clock * w + o.fase, c = Math.cos(q), n = Math.sin(q); m.x = o.x + o.rx * c; m.y = o.y + o.ry * n; m.vx = -o.rx * n * w; m.vy = o.ry * c * w; m.a = Math.atan2(m.vy, m.vx); m.roll = q * 9; continue; }
     const w = TAU / m.per, k = .5 - .5 * Math.cos(r.clock * w), v = .5 * Math.sin(r.clock * w) * w * m.len;
@@ -412,7 +412,7 @@ function stepWorld(dt) {
 }
 function apanha(b, c) { b.off = 4.5; b.pop = b.dur = c.me ? .5 : .35; b.quem = c; for (const cor of b.rel ? ['#3fa9f5', '#ffffff'] : FESTA) burst(b.x, b.y, cor, c.me ? 5 : 2, c.me ? 260 : 150, b.e + 35); if (c.me) Sound.fx('apanha'); }
 function acabou() { // o relógio chegou a zero: fica-se em último e não conta para recorde
-  const me = race.cars.find(c => c.me); if (!me || me.end) return; me.end = 1e10; Object.assign(race, { done: 1, endT: 2, pos: 3, time: null, record: false }); say('Acabou o tempo!', 2); Sound.fx('fim'); $('comandos').hidden = true;
+  const me = race.cars.find(c => c.me); if (!me || me.end) return; me.end = 1e10; Object.assign(race, { done: 1, endT: 2, pos: 3, time: null, record: false }); say(fala('Acabou o tempo!'), 2); Sound.fx('fim'); $('comandos').hidden = true;
 }
 function finish() {
   const pos = rank().findIndex(c => c.me), me = race.cars.find(c => c.me);
@@ -420,7 +420,7 @@ function finish() {
   if (Multi.on) race.record = false;
   if (race.record) save.rec[recId(T.def)] = me.end;
   store();
-  say(pos === 0 ? 'Ganhaste!' : (pos + 1) + 'º lugar', 2); Sound.fx(pos < 2 ? 'vitoria' : 'fim'); $('comandos').hidden = true;
+  say(pos === 0 ? fala('Ganhaste!') : fala('{0} lugar', ordinal(pos + 1)), 2); Sound.fx(pos < 2 ? 'vitoria' : 'fim'); $('comandos').hidden = true;
 }
 let sayT = 0;
 function say(txt, t) { const e = $('aviso'); if (e.textContent !== txt) { e.textContent = txt; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); } sayT = t; }
@@ -452,7 +452,7 @@ function drawMap() {
     dot(x, y, r + 2, '#fff'); dot(x, y, r, '#e8301c'); dot(x, y, r - 2.4, '#ffe9a8'); if (caraDe !== m.ch.id) { caraDe = m.ch.id; cara = View.face(m.ch, 60); } mg.drawImage(cara, x - 9.5, y - 9.5, 19, 19);
   }
 }
-const fmt = t => { const m = Math.floor(t / 60), s = (t % 60).toFixed(1).padStart(4, '0'); return m + ':' + s.replace('.', ','); };
+const fmt = t => { const m = Math.floor(t / 60), s = (t % 60).toFixed(1).padStart(4, '0'); return m + ':' + (LINGUA === 'en' ? s : s.replace('.', ',')); };
 let shown = null;
 { // salpicos de tinta do azar: tapam os lados e o alto, e deixam ver o carro
   const g = $('tinta').firstElementChild, bola = (x, y, r) => { const e = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse'); for (const [k, v] of [['cx', x], ['cy', y], ['rx', r], ['ry', r * .8]]) e.setAttribute(k, v); g.append(e); };
@@ -460,7 +460,7 @@ let shown = null;
 }
 function hud() {
   const me = race.cars.find(c => c.me); if (!me) return;
-  $('pos').textContent = (me.end && !Multi.on ? race.pos + 1 : rank().indexOf(me) + 1) + 'º'; $('volta').textContent = clamp(me.lap + 1, 1, T.def.voltas) + '/' + T.def.voltas;
+  $('pos').textContent = ordinal((me.end && !Multi.on ? race.pos + 1 : rank().indexOf(me) + 1)); $('volta').textContent = clamp(me.lap + 1, 1, T.def.voltas) + '/' + T.def.voltas;
   const w = me.pw, b = $('poder'); if (shown !== (w ? w.k : null)) { shown = w ? w.k : null; b.hidden = !w; if (w) { b.classList.toggle('azar', w.k in AZARES); b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; const g = $('poderCv').getContext('2d'); g.clearRect(0, 0, 192, 192); g.drawImage(View.icon(w.k), 0, 0); $('poderTit').textContent = PODERES[w.k].nome; $('poderNome').textContent = w.txt || PODERES[w.k].faz; } }
   if (w) b.style.setProperty('--v', clamp(w.t / w.max, 0, 1));
   const rel = race.tempo !== null, e = $('tempo'); if (e.hidden === rel) { e.hidden = !rel; document.body.classList.toggle('relogio', rel); }
@@ -517,8 +517,8 @@ async function start() {
     catch (x) { console.error(x); T = null; race = null; e.hidden = true; loading = false; $('falha').hidden = false; return; }
     e.hidden = true; loading = false;
   }
-  $('btOutra').disabled = false; paused = false; releaseAll(); $('aviso').textContent = ''; $('feito').hidden = true; Sound.rate(1); Sound.music(propria()); shown = undefined; $('dicas').hidden = false; newRace(false); $('dica1').textContent = atras() ? 'Vira para os lados' : 'Aponta para onde queres ir'; show('corrida'); acc = 0; last = performance.now(); }
-function pause() { if (screen !== 'corrida') return; if (race.done) return; $('btVista').hidden = secreto(); const mu = Multi.on; if (mu && Multi.espera) return; paused = !mu; $('pausaTit').textContent = mu ? 'A corrida continua' : 'Pausa'; $('btReiniciar').hidden = mu; releaseAll(); $('btVista').textContent = atras() ? 'Ver de cima' : 'Ver de trás do carro'; $('btSair').textContent = mu ? 'Sair do multiplayer' : treino ? treino.solto ? 'Escolher outra pista' : 'Voltar ao circuito' : 'Sair da corrida'; show('pausa'); }
+  $('btOutra').disabled = false; paused = false; releaseAll(); $('aviso').textContent = ''; $('feito').hidden = true; Sound.rate(1); Sound.music(propria()); shown = undefined; $('dicas').hidden = false; newRace(false); $('dica1').textContent = atras() ? fala('Vira para os lados') : fala('Aponta para onde queres ir'); show('corrida'); acc = 0; last = performance.now(); }
+function pause() { if (screen !== 'corrida') return; if (race.done) return; $('btVista').hidden = secreto(); const mu = Multi.on; if (mu && Multi.espera) return; paused = !mu; $('pausaTit').textContent = mu ? fala('A corrida continua') : fala('Pausa'); $('btReiniciar').hidden = mu; releaseAll(); $('btVista').textContent = atras() ? fala('Ver de cima') : fala('Ver de trás do carro'); $('btSair').textContent = mu ? fala('Sair do multiplayer') : treino ? treino.solto ? fala('Escolher outra pista') : fala('Voltar ao circuito') : fala('Sair da corrida'); show('pausa'); }
 function resume() { paused = false; show('corrida'); last = performance.now(); acc = 0; }
 function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; }
 const faceCanvas = (ch, px) => View.face(ch, px);
@@ -527,35 +527,35 @@ function results() {
   const order = rank(), pos = race.pos;
   // quem ainda não chegou fica pela ordem em que ia
   order.splice(order.findIndex(c => c.me), 1); order.splice(pos, 0, race.cars.find(c => c.me));
-  $('resTitulo').textContent = ['Primeiro lugar!', 'Segundo lugar!', 'Terceiro lugar!', 'Quarto lugar'][pos];
-  if (race.time === null) $('resTitulo').textContent = 'Acabou o tempo!';
-  $('resTempo').textContent = race.time === null ? 'Apanha as caixas azuis com o relógio: cada uma dá mais 5 segundos.' : 'Tempo ' + fmt(race.time) + (race.record ? ', o teu novo recorde' : '. Recorde ' + fmt(save.rec[recId(T.def)]));
-  $('btMenu').textContent = treino ? 'Repetir outra vez' : 'Menu';
+  $('resTitulo').textContent = [fala('Primeiro lugar!'), fala('Segundo lugar!'), fala('Terceiro lugar!'), fala('Quarto lugar')][pos];
+  if (race.time === null) $('resTitulo').textContent = fala('Acabou o tempo!');
+  $('resTempo').textContent = race.time === null ? fala('Apanha as caixas azuis com o relógio: cada uma dá mais 5 segundos.') : race.record ? fala('Tempo {0}, o teu novo recorde', fmt(race.time)) : fala('Tempo {0}. Recorde {1}', fmt(race.time), fmt(save.rec[recId(T.def)]));
+  $('btMenu').textContent = treino ? fala('Repetir outra vez') : fala('Menu');
   if (treino) {
-    $('btOutra').textContent = treino.solto ? 'Escolher outra pista' : 'Voltar ao circuito'; $('resNota').textContent = treino.solto ? '' : 'Estás a repetir a pista, por isso os pontos do circuito não mudam.'; const ol = $('resLista'); ol.textContent = '';
-    order.forEach((c, i) => { const li = el('li', c.me ? 'eu' : ''); li.append(el('b', '', (i + 1) + 'º'), faceCanvas(c.ch, 40), el('span', '', c.nome)); ol.append(li); });
+    $('btOutra').textContent = treino.solto ? fala('Escolher outra pista') : fala('Voltar ao circuito'); $('resNota').textContent = treino.solto ? '' : fala('Estás a repetir a pista, por isso os pontos do circuito não mudam.'); const ol = $('resLista'); ol.textContent = '';
+    order.forEach((c, i) => { const li = el('li', c.me ? 'eu' : ''); li.append(el('b', '', ordinal(i + 1)), faceCanvas(c.ch, 40), el('span', '', c.nome)); ol.append(li); });
     Sound.rate(1); Sound.music('menu'); show('resultado'); return;
   }
   const l = prontas(circ), many = l.length > 1;
   order.forEach((c, i) => { taca.pontos[c.ch.id] = (taca.pontos[c.ch.id] || 0) + PONTOS[i]; });
   taca.lugares[taca.i] = pos + 1; const mine = taca.pontos[save.quem]; if (taca.i === l.length - 1) { save.taca[tacaId(circ)] = Math.max(save.taca[tacaId(circ)] || 0, mine); store(); }
-  $('btOutra').textContent = taca.i < l.length - 1 ? 'Próxima pista' : many ? 'Ver quem ganhou' : 'Correr outra vez';
-  const soon = circ.pistas.find(p => !p.def); $('resNota').textContent = soon && taca.i === l.length - 1 ? 'A pista seguinte, ' + soon.nome.toLowerCase() + ', ainda não está feita.' : '';
+  $('btOutra').textContent = taca.i < l.length - 1 ? fala('Próxima pista') : many ? fala('Ver quem ganhou') : fala('Correr outra vez');
+  const soon = circ.pistas.find(p => !p.def); $('resNota').textContent = soon && taca.i === l.length - 1 ? fala('A pista seguinte, {0}, ainda não está feita.', soon.nome.toLowerCase()) : '';
   const ol = $('resLista'); ol.textContent = '';
-  order.forEach((c, i) => { const li = el('li', c.me ? 'eu' : ''); li.append(el('b', '', (i + 1) + 'º'), faceCanvas(c.ch, 40), el('span', '', c.nome), el('strong', '', '+' + PONTOS[i] + (many ? ' = ' + taca.pontos[c.ch.id] : ''))); ol.append(li); });
+  order.forEach((c, i) => { const li = el('li', c.me ? 'eu' : ''); li.append(el('b', '', ordinal(i + 1)), faceCanvas(c.ch, 40), el('span', '', c.nome), el('strong', '', '+' + PONTOS[i] + (many ? ' = ' + taca.pontos[c.ch.id] : ''))); ol.append(li); });
   Sound.rate(1); Sound.music('menu'); show('resultado');
 }
 function podium() {
   const order = rank().map(c => ({ c, p: taca.pontos[c.ch.id] })).sort((a, b) => b.p - a.p), i = order.findIndex(o => o.c.me);
-  $('resTitulo').textContent = i === 0 ? 'Ganhaste o circuito ' + circ.nome + '!' : 'Ficaste em ' + (i + 1) + 'º no circuito ' + circ.nome;
-  $('resTempo').textContent = 'Pontos somados das ' + prontas(circ).length + ' pistas.';
+  $('resTitulo').textContent = i === 0 ? fala('Ganhaste o circuito {0}!', circ.nome) : fala('Ficaste em {0} no circuito {1}', ordinal(i + 1), circ.nome);
+  $('resTempo').textContent = fala('Pontos somados das {0} pistas.', prontas(circ).length);
   const ol = $('resLista'); ol.textContent = '';
-  order.forEach((o, n) => { const li = el('li', o.c.me ? 'eu' : ''); li.append(el('b', '', (n + 1) + 'º'), faceCanvas(o.c.ch, 40), el('span', '', o.c.nome), el('strong', '', String(o.p))); ol.append(li); });
-  $('btOutra').textContent = 'Correr outra vez'; taca.fim = true; Sound.fx(i < 2 ? 'vitoria' : 'fim');
+  order.forEach((o, n) => { const li = el('li', o.c.me ? 'eu' : ''); li.append(el('b', '', ordinal(n + 1)), faceCanvas(o.c.ch, 40), el('span', '', o.c.nome), el('strong', '', String(o.p))); ol.append(li); });
+  $('btOutra').textContent = fala('Correr outra vez'); taca.fim = true; Sound.fx(i < 2 ? 'vitoria' : 'fim');
 }
 function buildPick() {
   const w = $('lista');
-  PERSONAGENS.forEach(p => { const b = el('button', 'pessoa'); b.type = 'button'; b.dataset.id = p.id; b.append(faceCanvas(p, 58), el('span', '', p.nome)); b.onclick = () => { save.quem = p.id; store(); Sound.fx('clique'); pick(); }; w.append(b); });
+  PERSONAGENS.forEach(p => { const b = el('button', 'pessoa'); b.type = 'button'; b.dataset.id = p.id; b.append(faceCanvas(p, 58), vivo(el('span'), () => p.nome)); b.onclick = () => { save.quem = p.id; store(); Sound.fx('clique'); pick(); }; w.append(b); });
   pick();
 }
 function pick() {
@@ -570,46 +570,46 @@ function pick() {
 function modos() {
   const w = $('modoLista'); w.textContent = '';
   const um = (id, nome, txt, pistas) => { const b = el('button', 'modo'), f = el('div', 'fotos'), t = el('div', 'texto'); b.type = 'button'; for (const p of pistas) { const im = el('img'); im.src = 'img/' + p.img + '.jpg'; im.alt = ''; f.append(im); } t.append(el('h3', '', nome), el('p', '', txt)); b.append(f, t); b.onclick = () => { Sound.init(); Sound.fx('clique'); save.modo = id; store(); cups(); }; w.append(b); };
-  um('livre', 'Modo livre', 'Escolhe a pista que quiseres, de qualquer circuito.', CIRCUITOS.slice(0, 6).map((c, i) => c.pistas[(i * 2 + 1) % 5]));
-  um('comp', 'Competição', 'Faz um circuito completo, soma pontos e luta pelo primeiro lugar.', circ.pistas);
+  um('livre', fala('Modo livre'), fala('Escolhe a pista que quiseres, de qualquer circuito.'), CIRCUITOS.slice(0, 6).map((c, i) => c.pistas[(i * 2 + 1) % 5]));
+  um('comp', fala('Competição'), fala('Faz um circuito completo, soma pontos e luta pelo primeiro lugar.'), circ.pistas);
   const m = el('button', 'modo muitos'), f = el('div', 'fotos'), t = el('div', 'texto'), sem = !navigator.onLine || !window.RTCPeerConnection; m.type = 'button'; m.disabled = sem; for (const n of ['parque', 'aneis']) { const im = el('img'); im.src = 'img/' + n + '.jpg'; im.alt = ''; f.append(im); }
-  t.append(el('h3', '', 'Multiplayer'), el('p', '', sem ? 'Precisa de internet para os aparelhos se encontrarem.' : 'Até 4 pessoas em casa, cada uma no seu telemóvel ou tablet.')); m.append(f, t); m.onclick = () => { Sound.init(); Sound.fx('clique'); Multi.abre(); }; w.append(m);
+  t.append(el('h3', '', 'Multiplayer'), el('p', '', sem ? fala('Precisa de internet para os aparelhos se encontrarem.') : fala('Até 4 pessoas em casa, cada uma no seu telemóvel ou tablet.'))); m.append(f, t); m.onclick = () => { Sound.init(); Sound.fx('clique'); Multi.abre(); }; w.append(m);
   show('modo');
 }
 // Página que explica tudo o que pode sair das caixas.
 function presentes() {
-  const w = $('preLista'); if (!w.firstChild) for (const [t, n, ks] of [
+  const w = $('preLista'); w.textContent = ''; for (const [t, n, ks] of [
     ['Ajudam-te', '', ['pimenta', 'gasosa', 'iman', 'mola', 'fermento', 'bolha', 'fantasma', 'tapete', 'troca', 'duplo']],
     ['Atrapalham os outros', '', ['patos', 'azeite', 'ervilhas', 'berlindes', 'buzina', 'despertador', 'pocao', 'nuvem', 'gelo']],
     ['Azares', 'Só nos níveis normal e avançado. A bolha protege-te.', Object.keys(AZARES)],
     ['Caixas azuis', 'Só no nível avançado, que é contra o relógio.', ['relogio']]]) {
-    w.append(el('h3', '', t)); if (n) w.append(el('p', 'nota', n)); const ul = el('ul'); w.append(ul);
-    for (const k of ks) { const li = el('li'), c = el('canvas'), d = el('div'); c.width = c.height = 120; c.getContext('2d').drawImage(View.icon(k), 0, 0, 120, 120); d.append(el('b', '', PODERES[k].nome.replace('Azar! ', '').replace('!', '')), el('span', '', PODERES[k].faz)); li.append(c, d); ul.append(li); }
+    w.append(el('h3', '', fala(t))); if (n) w.append(el('p', 'nota', fala(n))); const ul = el('ul'); w.append(ul);
+    for (const k of ks) { const li = el('li'), c = el('canvas'), d = el('div'); c.width = c.height = 120; c.getContext('2d').drawImage(View.icon(k), 0, 0, 120, 120); d.append(el('b', '', PODERES[k].nome.replace(/^[^!]+! /, '').replace('!', '')), el('span', '', PODERES[k].faz)); li.append(c, d); ul.append(li); }
   }
   show('presentes'); $('presentes').scrollTop = 0;
 }
 let livreI = 0;
 function correrLivre() { treino = { i: livreI, solto: true }; save.faixa = (save.faixa + 1) % MUSICAS.length; store(); start(); }
-const resumo = d => d.voltas + ' voltas' + (save.nivel === 'avancado' ? ', contra o relógio' : '') + (save.rec[recId(d)] ? '. Recorde ' + fmt(save.rec[recId(d)]) : '');
+const resumo = d => fala('{0} voltas', d.voltas) + (save.nivel === 'avancado' ? fala(', contra o relógio') : '') + (save.rec[recId(d)] ? fala('. Recorde {0}', fmt(save.rec[recId(d)])) : '');
 // Mostra o circuito: em grande a pista que vem a seguir (ou a escolhida, no modo livre) e por baixo as 5.
 // "meio" é a passagem entre pistas, com os lugares já conseguidos.
 function cups(meio) {
   const livre = !meio && save.modo === 'livre', pistas = livre ? pistasLivres(circ) : circ.pistas; livreI = Math.min(livreI, pistas.length - 1); const i = meio ? taca.i : livre ? livreI : 0, p = pistas[i], nav = $('circuitos'), ol = $('percurso'), de = nav.scrollLeft, dl = ol.scrollLeft, outra = screen !== 'tacas';
   nav.hidden = !!meio; nav.textContent = '';
   for (const c of CIRCUITOS) { const s = el('li', c === circ ? 'este' : ''), b = el('button', '', c.nome); b.type = 'button'; b.setAttribute('aria-pressed', c === circ); b.onclick = () => { if (c === circ) return; circ = c; livreI = 0; save.circ = c.id; store(); Sound.fx('clique'); cups(); }; s.append(b); nav.append(s); }
-  $('tacaTitulo').textContent = meio ? 'A seguir' : livre ? 'Modo livre' : 'Competição';
-  $('tacaPontos').textContent = meio ? 'Tens ' + taca.pontos[save.quem] + ' pontos' : livre ? 'Toca na pista que queres' : save.taca[tacaId(circ)] ? 'O teu melhor: ' + save.taca[tacaId(circ)] + ' pontos' : 'Somas pontos em 5 pistas';
-  $('heroi').src = 'img/' + p.img + '.jpg'; $('heroiNome').textContent = p.nome; $('heroiInfo').textContent = (livre ? '' : 'Pista ' + (i + 1) + ' de ' + circ.pistas.length + ', ') + resumo(p.def);
-  ol.textContent = ''; ol.setAttribute('aria-label', livre ? 'Escolhe a pista' : 'Pistas do circuito');
+  $('tacaTitulo').textContent = meio ? fala('A seguir') : livre ? fala('Modo livre') : fala('Competição');
+  $('tacaPontos').textContent = meio ? fala('Tens {0} pontos', taca.pontos[save.quem]) : livre ? fala('Toca na pista que queres') : save.taca[tacaId(circ)] ? fala('O teu melhor: {0} pontos', save.taca[tacaId(circ)]) : fala('Somas pontos em 5 pistas');
+  $('heroi').src = 'img/' + p.img + '.jpg'; $('heroiNome').textContent = p.nome; $('heroiInfo').textContent = (livre ? '' : fala('Pista {0} de {1}, ', i + 1, circ.pistas.length)) + resumo(p.def);
+  ol.textContent = ''; ol.setAttribute('aria-label', livre ? fala('Escolhe a pista') : fala('Pistas do circuito'));
   ol.classList.toggle('seis', pistas.length > 5);
   pistas.forEach((q, n) => {
     const st = livre ? (n === i ? 'agora' : 'feita') : n < i ? 'feita' : n === i ? 'agora' : 'depois', li = el('li', st), im = el('img'); im.src = 'img/' + q.img + '.jpg'; im.alt = ''; const f = el('div'); f.append(im, el('b', '', q === circ.secreta ? '?' : String(n + 1))); if (q === circ.secreta) li.classList.add('secreta');
     const pode = livre || (meio && st === 'feita'), alvo = pode ? el('button', 'repetir') : li;
-    if (pode) { alvo.type = 'button'; alvo.setAttribute('aria-label', (livre ? 'Escolher ' : 'Repetir ') + q.nome); if (livre) alvo.setAttribute('aria-pressed', n === i); alvo.onclick = () => { Sound.init(); Sound.fx('clique'); if (livre) { livreI = n; cups(); } else repetir(n, meio); }; li.append(alvo); }
+    if (pode) { alvo.type = 'button'; alvo.setAttribute('aria-label', fala(livre ? 'Escolher {0}' : 'Repetir {0}', q.nome)); if (livre) alvo.setAttribute('aria-pressed', n === i); alvo.onclick = () => { Sound.init(); Sound.fx('clique'); if (livre) { livreI = n; cups(); } else repetir(n, meio); }; li.append(alvo); }
     const rec = save.rec[recId(q.def)];
-    alvo.append(f, el('span', '', q.nome), el('small', '', livre ? (n === i ? 'Escolhida' : rec ? fmt(rec) : q === circ.secreta ? 'Nível secreto' : '') : { feita: taca && taca.lugares[n] ? taca.lugares[n] + 'º lugar' : '', agora: meio ? 'Agora' : 'A primeira', depois: 'A seguir' }[st])); if (pode && !livre) f.append(el('em', '', 'Repetir')); if (st === 'agora') li.setAttribute('aria-current', 'step'); ol.append(li);
+    alvo.append(f, el('span', '', q.nome), el('small', '', livre ? (n === i ? fala('Escolhida') : rec ? fmt(rec) : q === circ.secreta ? fala('Nível secreto') : '') : { feita: taca && taca.lugares[n] ? fala('{0} lugar', ordinal(taca.lugares[n])) : '', agora: meio ? fala('Agora') : fala('A primeira'), depois: fala('A seguir') }[st])); if (pode && !livre) f.append(el('em', '', fala('Repetir'))); if (st === 'agora') li.setAttribute('aria-current', 'step'); ol.append(li);
   });
-  $('btTacasVoltar').textContent = meio ? 'Sair' : 'Voltar'; $('btCorrer').onclick = () => { Sound.init(); Sound.fx('clique'); meio ? startTrack() : livre ? correrLivre() : startCup(); };
+  $('btTacasVoltar').textContent = meio ? fala('Sair') : fala('Voltar'); $('btCorrer').onclick = () => { Sound.init(); Sound.fx('clique'); meio ? startTrack() : livre ? correrLivre() : startCup(); };
   Sound.need(MUSICAS[(save.faixa + 1) % MUSICAS.length]); if (circ.musicas) Sound.need(propria(i));
   $('tacas').dataset.meio = meio ? 1 : ''; show('tacas'); const a = ol.querySelector('.agora'), e = nav.querySelector('.este');
   if (outra) $('tacas').scrollTop = 0; if (!livre || outra) ol.scrollLeft = a.offsetLeft - ol.offsetLeft - (meio || livre ? a.offsetWidth + 16 : 30); else ol.scrollLeft = dl; // a anterior fica à vista, para se poder repetir
@@ -661,14 +661,18 @@ for (const n of ['pointerup', 'touchend', 'keydown']) addEventListener(n, () => 
 const go = (id, f) => $(id).addEventListener('click', () => { Sound.init(); Sound.fx('clique'); f(); });
 go('btJogar', () => show('escolha')); go('btDef', () => { show('definicoes'); updateUi(); }); go('btEscVoltar', () => show('titulo')); go('btPresentes', presentes); go('btPreVoltar', () => show('titulo'));
 $('formNome').addEventListener('submit', e => { e.preventDefault(); save.nome = $('nome').value.trim().slice(0, 12); store(); $('nome').blur(); Sound.fx('clique'); modos(); });
-go('btTacasVoltar', () => $('tacas').dataset.meio ? toMenu() : modos()); go('btModoVoltar', () => show('escolha')); go('btContinuar', resume); go('btReiniciar', start); go('btSair', () => Multi.on ? Multi.sair() : treino ? voltarAoCircuito() : toMenu()); go('btVista', () => { const v = atras() ? 'cima' : 'tras'; if (T.def.paredes) vistaDentro = v; else { save.visao = v; $('visao').checked = atras(); store(); } $('dica1').textContent = atras() ? 'Vira para os lados' : 'Aponta para onde queres ir'; $('btVista').textContent = atras() ? 'Ver de cima' : 'Ver de trás do carro'; }); go('btOutra', () => Multi.on ? Multi.outra() : treino ? voltarAoCircuito() : taca.fim ? startCup() : next()); go('btMenu', () => Multi.on ? Multi.sair() : treino ? start() : toMenu()); go('btDefVoltar', () => show('titulo'));
+go('btTacasVoltar', () => $('tacas').dataset.meio ? toMenu() : modos()); go('btModoVoltar', () => show('escolha')); go('btContinuar', resume); go('btReiniciar', start); go('btSair', () => Multi.on ? Multi.sair() : treino ? voltarAoCircuito() : toMenu()); go('btVista', () => { const v = atras() ? 'cima' : 'tras'; if (T.def.paredes) vistaDentro = v; else { save.visao = v; $('visao').checked = atras(); store(); } $('dica1').textContent = atras() ? fala('Vira para os lados') : fala('Aponta para onde queres ir'); $('btVista').textContent = atras() ? fala('Ver de cima') : fala('Ver de trás do carro'); }); go('btOutra', () => Multi.on ? Multi.outra() : treino ? voltarAoCircuito() : taca.fim ? startCup() : next()); go('btMenu', () => Multi.on ? Multi.sair() : treino ? start() : toMenu()); go('btDefVoltar', () => show('titulo'));
 $('musica').checked = save.musica; $('efeitos').checked = save.efeitos; $('nome').value = save.nome;
 $('musica').onchange = e => { save.musica = Sound.on.music = e.target.checked; Sound.apply(); store(); };
 const side = () => document.body.classList.toggle('trocado', save.trocar); side();
 $('visao').checked = save.visao === 'tras'; $('visao').onchange = e => { save.visao = e.target.checked ? 'tras' : 'cima'; store(); };
 $('trocar').checked = save.trocar; $('trocar').onchange = e => { save.trocar = e.target.checked; store(); side(); };
+// As bandeiras mudam o jogo todo na hora; estão no ecrã inicial e nas definições.
+traduzTabelas(); traduz();
+const bandeiras = () => { for (const b of document.querySelectorAll('[data-l]')) b.setAttribute('aria-pressed', b.dataset.l === LINGUA); }; bandeiras();
+for (const b of document.querySelectorAll('[data-l]')) b.onclick = () => { Sound.init(); Sound.fx('clique'); if (b.dataset.l === LINGUA) return; LINGUA = save.lingua = b.dataset.l; store(); traduzTabelas(); traduz(); bandeiras(); levels(); pick(); updateUi(); };
 // A dificuldade escolhe-se nas definições ou antes de correr; os dois sítios andam sempre a par.
-for (const w of document.querySelectorAll('.niveis')) for (const k in NIVEIS) { const l = el('label'), i = el('input'); i.type = 'radio'; i.name = 'nivel-' + w.dataset.onde; i.value = k; l.append(i, el('span', '', NIVEIS[k].nome)); i.onchange = () => { save.nivel = k; store(); Sound.fx('clique'); levels(); if (screen === 'tacas') cups(!!$('tacas').dataset.meio); }; w.append(l); }
+for (const w of document.querySelectorAll('.niveis')) for (const k in NIVEIS) { const l = el('label'), i = el('input'); i.type = 'radio'; i.name = 'nivel-' + w.dataset.onde; i.value = k; l.append(i, vivo(el('span'), () => NIVEIS[k].nome)); i.onchange = () => { save.nivel = k; store(); Sound.fx('clique'); levels(); if (screen === 'tacas') cups(!!$('tacas').dataset.meio); }; w.append(l); }
 function levels() { for (const i of document.querySelectorAll('.niveis input')) i.checked = i.value === save.nivel; for (const n of document.querySelectorAll('.nivelNota')) n.textContent = nivel().nota; }
 levels();
 $('efeitos').onchange = e => { save.efeitos = Sound.on.fx = e.target.checked; Sound.apply(); store(); };
@@ -678,19 +682,19 @@ let reg = null, wantReload = false;
 let canSW = false; try { canSW = !!navigator.serviceWorker; } catch {}
 const upd = $('btAtualizar'), updMsg = $('updMsg');
 function updateUi() {
-  $('versao').textContent = 'Versão ' + VERSION; $('instalar').hidden = navigator.standalone === true || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
-  if (!canSW) { upd.disabled = true; updMsg.textContent = 'Isto é uma prévia. As atualizações funcionam na versão instalada.'; return; }
-  const w = reg && reg.waiting; upd.textContent = w ? 'Atualizar agora' : 'Procurar atualizações'; if (w) updMsg.textContent = 'Há uma versão nova pronta.'; $('novo').hidden = !w;
+  $('versao').textContent = fala('Versão {0}', VERSION); $('instalar').hidden = navigator.standalone === true || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+  if (!canSW) { upd.disabled = true; upd.textContent = fala('Procurar atualizações'); updMsg.textContent = fala('Isto é uma prévia. As atualizações funcionam na versão instalada.'); return; }
+  const w = reg && reg.waiting; upd.textContent = w ? fala('Atualizar agora') : fala('Procurar atualizações'); if (w) updMsg.textContent = fala('Há uma versão nova pronta.'); $('novo').hidden = !w;
 }
 upd.onclick = async () => {
-  if (reg && reg.waiting) { wantReload = true; reg.waiting.postMessage('atualizar'); updMsg.textContent = 'A atualizar…'; return; }
-  upd.disabled = true; updMsg.textContent = 'A procurar…';
+  if (reg && reg.waiting) { wantReload = true; reg.waiting.postMessage('atualizar'); updMsg.textContent = fala('A atualizar…'); return; }
+  upd.disabled = true; updMsg.textContent = fala('A procurar…');
   try {
     if (!reg) reg = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
     await reg.update(); const w = reg.installing;
     if (w) await new Promise((ok, no) => { const f = () => w.state === 'installed' || w.state === 'activated' ? ok() : w.state === 'redundant' ? no() : 0; w.addEventListener('statechange', f); f(); });
-    updMsg.textContent = reg.waiting ? '' : 'Já tens a versão mais recente.';
-  } catch { updMsg.textContent = 'Não consegui procurar. Vê se tens internet e tenta outra vez.'; }
+    updMsg.textContent = reg.waiting ? '' : fala('Já tens a versão mais recente.');
+  } catch { updMsg.textContent = fala('Não consegui procurar. Vê se tens internet e tenta outra vez.'); }
   upd.disabled = false; updateUi();
 };
 // Só depois de o menu estar pronto, para não disputar a rede com o arranque.
@@ -706,8 +710,8 @@ addEventListener('resize', resize); addEventListener('orientationchange', () => 
 // Cada passo cede a vez ao ecrã, para a barra andar enquanto se prepara o menu.
 (async () => {
   await Promise.race([document.fonts.load('900 40px Rubik').catch(() => {}), new Promise(ok => setTimeout(ok, 3000))]);
-  const steps = [...View.boot(canvas), ['A chamar os pilotos…', () => { buildPick(); Multi.liga(); resize(); updateUi(); show('titulo'); }]];
+  const steps = [...View.boot(canvas), [fala('A chamar os pilotos…'), () => { buildPick(); Multi.liga(); resize(); updateUi(); show('titulo'); }]];
   for (let i = 0; i < steps.length; i++) { progress(.45 + .55 * i / steps.length, steps[i][0]); await breathe(); steps[i][1](); }
-  progress(1, 'Partida!'); await breathe(); document.body.classList.add('pronto'); requestAnimationFrame(frame);
+  progress(1, fala('Partida!')); await breathe(); document.body.classList.add('pronto'); requestAnimationFrame(frame);
   setTimeout(() => { $('splash').remove(); Sound.more(); offline(); }, 600);
 })().catch(e => { console.error(e); $('falha').hidden = false; $('splash').hidden = true; });

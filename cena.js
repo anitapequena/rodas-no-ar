@@ -573,12 +573,12 @@ const View = (() => {
   const copy = (src, css) => { const c = document.createElement('canvas'); c.width = c.height = src.width; c.getContext('2d').drawImage(src, 0, 0); c.style.width = c.style.height = css + 'px'; return c; };
   return {
     // passos do arranque: [frase, função]
-    boot: canvas => [['A acender a luz…', () => {
+    boot: canvas => [[fala('A acender a luz…'), () => {
       rd = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }); rd.toneMapping = THREE.NeutralToneMapping; rd.toneMappingExposure = 1.02; rd.shadowMap.enabled = true; rd.shadowMap.type = THREE.PCFShadowMap;
       scene = new THREE.Scene(); scene.background = C('#3a3138'); cam = new THREE.PerspectiveCamera(36, 1, .3, 190); const pm = new THREE.PMREMGenerator(rd); env = pm.fromScene(new THREE.RoomEnvironment(), .04).texture; scene.environment = env; scene.environmentIntensity = .55;
       sun = new THREE.DirectionalLight('#ffe2b8', 3.1); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.camera.near = 1; sun.shadow.camera.far = 60; sun.shadow.bias = -.0004; sun.shadow.normalBias = .03; sun.shadow.radius = 4; scene.add(sun, sun.target, hemi = new THREE.HemisphereLight('#cfe3ff', '#8a5a3a', .55));
-    }], ['A pintar a madeira…', () => makeTex()], ['A polir os carros…', () => makeMats()],
-    ...PERSONAGENS.map(p => ['A acordar ' + (['coelha', 'gata', 'abobora', 'banana', 'unicornio'].includes(p.bicho) || p.id === 'neve' ? 'a ' : 'o ') + p.nome + '…', () => { const k = kit(); head(k, p, [0, 0, 0], 1); const g = k.done(); g.rotation.y = -Math.PI / 2 + .35; const alto = { coelha: [.55, 8.4], foguetao: [.35, 7.8], unicornio: [.45, 7.6], banana: [.3, 7.4] }[p.bicho] || [.15, 6.6]; shots[p.id] = shot(g, 192, [0, .6, alto[1]], [0, alto[0], 0]); }])],
+    }], [fala('A pintar a madeira…'), () => makeTex()], [fala('A polir os carros…'), () => makeMats()],
+    ...PERSONAGENS.map(p => [fala('A acordar {0}…', (LINGUA === 'en' ? '' : ['coelha', 'gata', 'abobora', 'banana', 'unicornio'].includes(p.bicho) || p.id === 'neve' ? 'a ' : 'o ') + p.nome), () => { const k = kit(); head(k, p, [0, 0, 0], 1); const g = k.done(); g.rotation.y = -Math.PI / 2 + .35; const alto = { coelha: [.55, 8.4], foguetao: [.35, 7.8], unicornio: [.45, 7.6], banana: [.3, 7.4] }[p.bicho] || [.15, 6.6]; shots[p.id] = shot(g, 192, [0, .6, alto[1]], [0, alto[0], 0]); }])],
     load, draw, shot, face: (ch, css) => copy(shots[ch.id], css), icon(k) { if (!shots[k]) { const g = ICON[k](); g.rotation.y = -.25; shots[k] = shot(g, 192, [0, .8, 5], [0, 0, 0]); } return shots[k]; }, icons() { for (const k in ICON) View.icon(k); }, showroom,
     size(w, h, max) { W = w; H = h; if (!rd) return; rd.setPixelRatio(Math.min(max, devicePixelRatio || 1)); rd.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); },
     car, _: { get rd() { return rd; }, get world() { return world; }, get scene() { return scene; }, get cam() { return cam; }, get sun() { return sun; }, sync, kit, FOOD, tex, geo: { rbox, cyl, sph, torus, lathe }, get makeRoom() { return makeRoom; } },

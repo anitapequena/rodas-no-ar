@@ -15,11 +15,11 @@ const Multi = (() => {
   const eliga = id => ligas.some(l => l.id === id), jog = id => sala && sala.jog.find(j => j.id === id);
   // um circuito são sempre 5 pistas, escritas "circuito número"; o personalizado junta pistas de qualquer circuito
   const MEU = 'meu', pistasDe = id => [0, 1, 2, 3, 4].map(i => id + ' ' + i), pista = q => { const [c, i] = String(q).split(' '), k = CIRCUITOS.find(x => x.id === c); return k && k.pistas[i] ? { c: k, i: +i, p: k.pistas[i] } : null; };
-  const listaBoa = l => Array.isArray(l) && l.length === 5 && l.every(pista) && new Set(l).size === 5, nomeCirc = id => (CIRCUITOS.find(c => c.id === id) || { nome: 'Circuito personalizado' }).nome;
+  const listaBoa = l => Array.isArray(l) && l.length === 5 && l.every(pista) && new Set(l).size === 5, nomeCirc = id => (CIRCUITOS.find(c => c.id === id) || { nome: fala('Circuito personalizado') }).nome;
   const aviso = t => { const e = $('feito'); e.textContent = t; e.className = ''; e.hidden = false; feitoT = 3.5; };
 
   /* ---------- sala ---------- */
-  const ERROS = { sala: 'Não encontrei essa sala. Confirma o código.', cheia: 'Essa sala já está cheia. Cabem ' + LUGARES + ' pessoas.', comecou: 'A corrida já começou. Espera que acabe e tenta outra vez.', versao: 'Os dois aparelhos têm versões diferentes do jogo. Atualizem nas definições e tentem outra vez.', rede: 'O multiplayer só funciona no wi-fi de casa. Liguem os dois aparelhos ao mesmo wi-fi.', ligacao: 'Não consegui ligar os dois aparelhos. Confirma que estão no mesmo wi-fi.', servico: 'Não consegui chegar à internet. Tenta outra vez daqui a pouco.' };
+  const ERROS = { sala: 'Não encontrei essa sala. Confirma o código.', cheia: 'Essa sala já está cheia. Cabem {0} pessoas.', comecou: 'A corrida já começou. Espera que acabe e tenta outra vez.', versao: 'Os dois aparelhos têm versões diferentes do jogo. Atualizem nas definições e tentem outra vez.', rede: 'O multiplayer só funciona no wi-fi de casa. Liguem os dois aparelhos ao mesmo wi-fi.', ligacao: 'Não consegui ligar os dois aparelhos. Confirma que estão no mesmo wi-fi.', servico: 'Não consegui chegar à internet. Tenta outra vez daqui a pouco.' };
   const diz = t => { $('multiErro').textContent = t || ''; };
   const livre = (ch, menos) => !sala.jog.some(j => j.id !== menos && j.ch === ch);
   const espalha = () => { if (mestre()) for (const l of ligas) if (l.id !== undefined) l.c.manda(['sala', { ...sala, eu: l.id }]); pinta(); };
@@ -29,32 +29,32 @@ const Multi = (() => {
     circ = CIRCUITOS.find(c => c.id === save.circ) || CIRCUITOS[0]; $('montar').hidden = true; abre(); diz(t);
   }
   async function criar() {
-    const meu = ++pedido; diz('A criar a sala…'); $('multiCriar').disabled = $('multiEntrar').disabled = true;
+    const meu = ++pedido; diz(fala('A criar a sala…')); $('multiCriar').disabled = $('multiEntrar').disabled = true;
     try { const p = await Rede.criar(() => M.on ? 'comecou' : !sala || ligas.length >= LUGARES - 1 ? 'cheia' : '', c => junta(c)); if (meu !== pedido) return p.fecha(); porta = p; M.papel = 'mestre'; M.codigo = p.codigo; eu = 0; proximo = 1;
       const c = circ; sala = { jog: [{ id: 0, nome: nome(), ch: save.quem, pronto: false, ca: true }], circ: c.id, lista: pistasDe(c.id), nivel: save.nivel }; $('multiNome').value = nome(); comeca(); }
-    catch (e) { if (meu === pedido) { abre(); diz(ERROS[e.message] || ERROS.servico); } }
+    catch (e) { if (meu === pedido) { abre(); diz(fala(ERROS[e.message] || ERROS.servico, LUGARES)); } }
   }
   async function entrar() {
-    const cod = $('multiCodigo').value.replace(/\D/g, ''); if (cod.length !== 5) return diz('O código tem 5 números.'); const meu = ++pedido; $('multiCodigo').blur(); diz('À procura da sala…'); $('multiCriar').disabled = $('multiEntrar').disabled = true;
+    const cod = $('multiCodigo').value.replace(/\D/g, ''); if (cod.length !== 5) return diz(fala('O código tem 5 números.')); const meu = ++pedido; $('multiCodigo').blur(); diz(fala('À procura da sala…')); $('multiCriar').disabled = $('multiEntrar').disabled = true;
     try { const c = await Rede.entrar(cod); if (meu !== pedido) return c.fecha(); M.papel = 'convidado'; M.codigo = cod; eu = -1; junta(c, 0); c.manda(['ola', { nome: nome(), ch: save.quem }]); }
-    catch (e) { if (meu === pedido) { abre(); diz(ERROS[e.message] || ERROS.ligacao); } }
+    catch (e) { if (meu === pedido) { abre(); diz(fala(ERROS[e.message] || ERROS.ligacao, LUGARES)); } }
   }
   const nome = () => texto(save.nome, 12) || (pessoa(save.quem) || PERSONAGENS[0]).nome;
   function comeca() { $('multiInicio').hidden = true; $('multiSala').hidden = false; diz(''); pinta(); show('multi'); clearInterval(relogio); relogio = setInterval(tique, 250); }
   function tique() { if (sala) for (const l of ligas) l.c.rapida(['ping', agora()]); }
   function pintaTempo() {
     const s = sala, outros = s.jog.filter(j => j.id), faltam = outros.filter(j => !j.pronto || !j.ca).map(j => j.nome);
-    $('multiTempo').textContent = !mestre() ? 'À espera que ' + s.jog[0].nome + ' comece' : !outros.length ? 'Diz este código a quem vai jogar' : faltam.length ? 'Ainda a escolher: ' + faltam.join(', ') : 'Todos prontos. Podes começar!';
+    $('multiTempo').textContent = !mestre() ? fala('À espera que {0} comece', s.jog[0].nome) : !outros.length ? fala('Diz este código a quem vai jogar') : faltam.length ? fala('Ainda a escolher: {0}', faltam.join(', ')) : fala('Todos prontos. Podes começar!');
   }
   function pinta() {
     if (!sala) return; const s = sala; pintaTempo(); $('multiCod').textContent = M.codigo;
-    const ul = $('multiJog'); ul.textContent = ''; for (let i = 0; i < LUGARES; i++) { const j = s.jog[i], li = el('li', j && j.id === eu ? 'eu' : ''); if (j) li.append(faceCanvas(pessoa(j.ch), 40), el('span', '', j.nome), el('small', '', !j.id ? 'Criou a sala' : !j.ca ? 'A ver os resultados' : j.pronto ? 'Pronto' : 'A escolher')); else { li.className = 'vago'; li.append(el('span', '', 'Lugar livre')); } ul.append(li); }
+    const ul = $('multiJog'); ul.textContent = ''; for (let i = 0; i < LUGARES; i++) { const j = s.jog[i], li = el('li', j && j.id === eu ? 'eu' : ''); if (j) li.append(faceCanvas(pessoa(j.ch), 40), el('span', '', nomeDe(pessoa(j.ch), j.nome)), el('small', '', !j.id ? fala('Criou a sala') : !j.ca ? fala('A ver os resultados') : j.pronto ? fala('Pronto') : fala('A escolher'))); else { li.className = 'vago'; li.append(el('span', '', fala('Lugar livre'))); } ul.append(li); }
     const im = $('multiImgs'); im.textContent = ''; for (const q of s.lista) { const e = el('img'), p = pista(q).p; e.src = 'img/' + p.img + '.jpg'; e.alt = p.nome; im.append(e); } $('multiPistaNome').textContent = nomeCirc(s.circ) + ', ' + NIVEIS[s.nivel].nome.toLowerCase(); $('multiPistaNome').hidden = mestre(); $('multiMestre').hidden = !mestre(); if (mestre()) { $('multiCirc').value = s.circ; $('multiMudar').hidden = s.circ !== MEU; $('multiNivel').value = s.nivel; }
     const meu = jog(eu); if (!meu) return; for (const b of $('multiLista').children) { b.setAttribute('aria-pressed', b.dataset.id === meu.ch); b.disabled = !livre(b.dataset.id, eu) || meu.pronto; }
-    $('multiNome').disabled = meu.pronto; $('multiPronto').disabled = mestre() && s.jog.length < 2; $('multiPronto').textContent = mestre() ? 'Começar o circuito' : meu.pronto ? 'Ainda quero mudar' : 'Estou pronto'; $('multiPronto').classList.toggle('sim', !meu.pronto);
+    $('multiNome').disabled = meu.pronto; $('multiPronto').disabled = mestre() && s.jog.length < 2; $('multiPronto').textContent = mestre() ? fala('Começar o circuito') : meu.pronto ? fala('Ainda quero mudar') : fala('Estou pronto'); $('multiPronto').classList.toggle('sim', !meu.pronto);
   }
   // o que cada um quer: o mestre confirma e espalha a sala, para nunca haver duas personagens iguais
-  function muda(i, q) { const j = jog(i); if (!j) return; if (q.nome !== undefined) j.nome = texto(q.nome, 12) || pessoa(j.ch).nome; if (q.ch !== undefined && pessoa(q.ch) && livre(q.ch, i)) { if (j.nome === pessoa(j.ch).nome) j.nome = pessoa(q.ch).nome; j.ch = q.ch; } if (q.pronto !== undefined) j.pronto = !!q.pronto; if (q.ca !== undefined) { j.ca = !!q.ca; if (j.ca) j.pronto = false; } espalha(); }
+  function muda(i, q) { const j = jog(i); if (!j) return; if (q.nome !== undefined) j.nome = texto(q.nome, 12) || pessoa(j.ch).nome; if (q.ch !== undefined && pessoa(q.ch) && livre(q.ch, i)) { if (pessoa(j.ch).nomes.includes(j.nome)) j.nome = pessoa(q.ch).nome; j.ch = q.ch; } if (q.pronto !== undefined) j.pronto = !!q.pronto; if (q.ca !== undefined) { j.ca = !!q.ca; if (j.ca) j.pronto = false; } espalha(); }
   const quero = q => { if (!sala) return; if (mestre()) muda(0, q); else manda(['quero', q]); };
 
   /* ---------- da sala para a corrida ---------- */
@@ -71,7 +71,7 @@ const Multi = (() => {
     const g = d.grelha, q = listaBoa(d.lista) && pista(d.lista[d.n]); if (!q || !Array.isArray(d.pontos) || d.pontos.length !== 4 || !d.pontos.every(Number.isFinite) || !NIVEIS[d.nivel] || !Array.isArray(g) || g.length !== 4 || g.some(q => !pessoa(q.ch))) return fecha(ERROS.ligacao); copa = { ...d, fim: false }; save.faixa = (save.faixa + 1) % MUSICAS.length;
     M.on = true; M.nivel = d.nivel; M.grelha = g.map(q => ({ ch: pessoa(q.ch), nome: texto(q.nome, 12), dono: q.dono, eu: q.dono === eu })); M.espera = true; M.carregou = false; M.vez = (M.vez || 0) + 1; const vez = M.vez; ligas.forEach(l => { l.carregou = false; l.ultima = -1; l.vivo = agora(); }); sala.jog.forEach(j => { j.ca = false; j.pronto = false; }); ordem = 0; circ = q.c; treino = { i: q.i, solto: true }; race = null; // a corrida anterior não pode continuar com a pista nova
    
-    await start(); if (!M.on || vez !== M.vez) return; ligas.forEach(l => l.visto = agora()); if (!race) return fecha('Não consegui montar a pista neste aparelho.'); say('À espera dos outros…', 60); M.carregou = true; mestre() ? pronta() : M.papel === 'sozinho' ? partida(0) : manda(['carregou']);
+    await start(); if (!M.on || vez !== M.vez) return; ligas.forEach(l => l.visto = agora()); if (!race) return fecha(fala('Não consegui montar a pista neste aparelho.')); say(fala('À espera dos outros…'), 60); M.carregou = true; mestre() ? pronta() : M.papel === 'sozinho' ? partida(0) : manda(['carregou']);
   }
   function pronta() { if (!M.on || !M.espera || !M.carregou || ligas.some(l => l.id !== undefined && !l.carregou)) return; manda(['partida']); partida(0); }
   function partida(atraso) { M.espera = false; ligas.forEach(l => l.vivo = agora()); if (!race) return; race.count = 3.6 - atraso; race.beep = 4; race.clock = atraso; sayT = 0; $('aviso').textContent = ''; }
@@ -102,21 +102,21 @@ const Multi = (() => {
     const acabou = race.cars.every(c => !c.gente || c.foi || c.end);
     for (const l of [...ligas]) {
       if (n - l.visto > (M.espera ? 20000 : 45000)) { caiu(l); if (!race) return; continue; } if (M.espera || acabou) continue; const mudo = n - l.vivo;
-      if (!mestre()) { if (mudo > 10000) return caiu(l); if (mudo > 2000 && !l.lento) aviso('À espera de ' + sala.jog[0].nome + '…'); l.lento = mudo > 2000; } else if (mudo > 1300) race.cars.forEach(c => { if (c.rem && c.dono === l.id) { larga(c); c.entregue = true; if (!c.end) { aviso(c.nome + FALHOU); manda(['falhou', c.dono], l); } } });
+      if (!mestre()) { if (mudo > 10000) return caiu(l); if (mudo > 2000 && !l.lento) aviso(fala('À espera de {0}…', sala.jog[0].nome)); l.lento = mudo > 2000; } else if (mudo > 1300) race.cars.forEach(c => { if (c.rem && c.dono === l.id) { larga(c); c.entregue = true; if (!c.end) { aviso(fala(FALHOU, c.nome)); manda(['falhou', c.dono], l); } } });
     }
   };
-  const FALHOU = ' perdeu a ligação. O jogo conduz por enquanto.', FOI = ' saiu da corrida. O jogo conduz por essa pessoa.';
+  const FALHOU = '{0} perdeu a ligação. O jogo conduz por enquanto.', FOI = '{0} saiu da corrida. O jogo conduz por essa pessoa.';
   const larga = c => { c.rem = false; c.cut = null; c.want = -1; }, seu = id => race && race.cars.find(c => c.dono === id);
-  function foi(id) { const c = seu(id); if (!c || c.foi) return; c.foi = true; if (!c.end) aviso(c.nome + FOI); if (screen === 'resultado') M.resultados(); }
+  function foi(id) { const c = seu(id); if (!c || c.foi) return; c.foi = true; if (!c.end) aviso(fala(FOI, c.nome)); if (screen === 'resultado') M.resultados(); }
   function caiu(l) { // uma ligação acabou de vez
     const i = ligas.indexOf(l); if (i < 0) return; ligas.splice(i, 1); l.c.fecha();
     if (mestre()) { // sai uma pessoa, os outros continuam
-      const j = l.id === undefined ? null : jog(l.id); if (!j) return; sala.jog.splice(sala.jog.indexOf(j), 1); espalha(); if (!M.on) return diz(j.nome + ' saiu da sala.');
+      const j = l.id === undefined ? null : jog(l.id); if (!j) return; sala.jog.splice(sala.jog.indexOf(j), 1); espalha(); if (!M.on) return diz(fala('{0} saiu da sala.', j.nome));
       const c = seu(l.id); if (c) { if (c.rem) larga(c); c.entregue = false; foi(l.id); } manda(['foi', l.id]); if (M.espera) pronta(); return;
     }
-    if (!M.on) return fecha('A sala fechou.'); if (M.espera || !race) return fecha('A ligação à sala perdeu-se.');
+    if (!M.on) return fecha(fala('A sala fechou.')); if (M.espera || !race) return fecha(fala('A ligação à sala perdeu-se.'));
     const q = seu(0), mais = race.cars.some(c => c.dono > 0 && !c.me && !c.foi); race.cars.forEach(c => { if (c.rem) larga(c); if (c.gente && !c.me) c.foi = true; }); M.papel = 'sozinho';
-    if (!race.cars.every(c => !c.gente || c.end)) aviso(mais ? 'A ligação à sala perdeu-se. Acabas a corrida contra o jogo.' : q.nome + FOI); if (screen === 'resultado') M.resultados();
+    if (!race.cars.every(c => !c.gente || c.end)) aviso(mais ? fala('A ligação à sala perdeu-se. Acabas a corrida contra o jogo.') : fala(FOI, q.nome)); if (screen === 'resultado') M.resultados();
   }
   // quando todas as pessoas chegam, o mestre fecha a classificação e soma os pontos, para serem iguais em todos
   function conta() { const ordem = rank().map(c => race.cars.indexOf(c)), pontos = copa.pontos.slice(); ordem.forEach((i, l) => pontos[i] += PONTOS[l]); manda(['pontos', ordem, pontos]); contado(ordem, pontos); }
@@ -145,25 +145,25 @@ const Multi = (() => {
       if (L.id === undefined) return; if (k === 'quero' && a[0] && !(M.on && a[0].ca === undefined)) muda(L.id, a[0]); if (k === 'carregou' && M.on) { L.carregou = true; pronta(); } if (k === 'retomei' && race) race.cars.forEach(c => { if (c.entregue && c.dono === L.id) { c.entregue = false; c.rem = true; c.rumo = null; } });
     } else {
       if (k === 'sala') { const s = a[0]; if (!s || !Array.isArray(s.jog) || !s.jog.length || s.jog.some(j => !pessoa(j.ch)) || !listaBoa(s.lista) || !NIVEIS[s.nivel]) return; s.jog.forEach(j => j.nome = texto(j.nome, 12)); const nova = !sala; sala = s; eu = s.eu; if (nova) { $('multiNome').value = jog(eu) ? jog(eu).nome : ''; Sound.fx('apanha'); comeca(); } else if (!M.on) pinta(); }
-      if (k === 'foi') foi(a[0]); if (k === 'pontos') contado(...a); if (k === 'falhou' && seu(a[0])) aviso(seu(a[0]).nome + FALHOU); if (k === 'prepara' && sala && a[0]) arranca(a[0]); if (k === 'partida') partida(L.rtt / 2);
+      if (k === 'foi') foi(a[0]); if (k === 'pontos') contado(...a); if (k === 'falhou' && seu(a[0])) aviso(fala(FALHOU, seu(a[0]).nome)); if (k === 'prepara' && sala && a[0]) arranca(a[0]); if (k === 'partida') partida(L.rtt / 2);
       if (k === 'retoma' && race && vale(a[0])) { const c = carro(a[0][0]); if (c && c.me) { const e = a[0]; Object.assign(c, { x: e[1], y: e[2], a: e[3], vx: e[4], vy: e[5], prog: e[8], lap: Math.max(c.lap, Math.floor(e[8] / T.L)), vh: 0, spin: 0, inv: 1, onR: false }); veste(c, e); c.air = false; manda(['retomei']); } }
       if (k in ACOES && race && !race.parada) { tira = true; try { ACOES[k](...a); } finally { tira = false; } }
     }
   }
   // no fim de cada pista mostra a ordem de chegada, que se acerta à medida que os outros chegam, e depois os pontos
-  const linhas = l => { const ol = $('resLista'); ol.textContent = ''; l.forEach(([c, txt], i) => { const li = el('li', c.me ? 'eu' : ''); li.append(el('b', '', (i + 1) + 'º'), faceCanvas(c.ch, 40), el('span', '', c.nome), el('strong', /^\+|^\d+$/.test(txt) ? '' : 'hora', txt)); ol.append(li); }); };
+  const linhas = l => { const ol = $('resLista'); ol.textContent = ''; l.forEach(([c, txt], i) => { const li = el('li', c.me ? 'eu' : ''); li.append(el('b', '', ordinal(i + 1)), faceCanvas(c.ch, 40), el('span', '', c.nome), el('strong', /^\+|^\d+$/.test(txt) ? '' : 'hora', txt)); ol.append(li); }); };
   const botao = (t, pode) => { $('btOutra').textContent = t; $('btOutra').disabled = !pode; };
   M.resultados = () => {
     if (!race || !copa) return; if (copa.fim) return podio(); const cs = race.contas, o = cs ? cs.ordem.map(carro) : rank(), me = o.find(c => c.me), pos = o.indexOf(me), ult = copa.n === 4, ligado = mestre() || ligas.length > 0;
-    $('resTitulo').textContent = ['Primeiro lugar!', 'Segundo lugar!', 'Terceiro lugar!', 'Quarto lugar'][pos]; $('resTempo').textContent = 'Pista ' + (copa.n + 1) + ' de 5. Tempo ' + fmt(me.end);
-    linhas(o.map((c, i) => [c, cs ? '+' + PONTOS[i] + ' = ' + copa.pontos[race.cars.indexOf(c)] : c.end ? fmt(c.end) : 'A correr'])); $('resNota').textContent = ligado ? '' : 'A ligação perdeu-se. Para jogarem outra vez, criem uma sala nova.';
-    const outro = o.find(c => c.gente && !c.foi && !c.end); if (!ligado) botao('Nova sala', true); else if (!cs) botao(outro ? 'À espera de ' + outro.nome : 'A contar os pontos…', false); else if (ult) botao('Ver quem ganhou', true); else mestre() ? botao('Próxima pista', true) : botao('À espera de ' + sala.jog[0].nome, false);
-    $('btMenu').textContent = 'Sair'; if (screen !== 'resultado') { Sound.rate(1); Sound.music('menu'); show('resultado'); }
+    $('resTitulo').textContent = [fala('Primeiro lugar!'), fala('Segundo lugar!'), fala('Terceiro lugar!'), fala('Quarto lugar')][pos]; $('resTempo').textContent = fala('Pista {0} de 5. Tempo {1}', copa.n + 1, fmt(me.end));
+    linhas(o.map((c, i) => [c, cs ? '+' + PONTOS[i] + ' = ' + copa.pontos[race.cars.indexOf(c)] : c.end ? fmt(c.end) : fala('A correr')])); $('resNota').textContent = ligado ? '' : fala('A ligação perdeu-se. Para jogarem outra vez, criem uma sala nova.');
+    const outro = o.find(c => c.gente && !c.foi && !c.end); if (!ligado) botao(fala('Nova sala'), true); else if (!cs) botao(outro ? fala('À espera de {0}', outro.nome) : fala('A contar os pontos…'), false); else if (ult) botao(fala('Ver quem ganhou'), true); else mestre() ? botao(fala('Próxima pista'), true) : botao(fala('À espera de {0}', sala.jog[0].nome), false);
+    $('btMenu').textContent = fala('Sair'); if (screen !== 'resultado') { Sound.rate(1); Sound.music('menu'); show('resultado'); }
   };
   function podio() {
     const o = race.contas.ordem.map(i => [carro(i), copa.pontos[i]]).sort((a, b) => b[1] - a[1]), i = o.findIndex(q => q[0].me), ligado = mestre() || ligas.length > 0;
-    $('resTitulo').textContent = i === 0 ? 'Ganhaste o circuito!' : o[0][0].nome + ' ganhou o circuito!'; $('resTempo').textContent = nomeCirc(copa.circ) + ': pontos somados das 5 pistas.'; linhas(o.map(([c, p]) => [c, String(p)]));
-    $('resNota').textContent = ligado ? '' : 'A ligação perdeu-se. Para jogarem outra vez, criem uma sala nova.'; botao(ligado ? 'Voltar à sala' : 'Nova sala', true); if (!copa.fim) { copa.fim = true; Sound.fx(i < 2 ? 'vitoria' : 'fim'); }
+    $('resTitulo').textContent = i === 0 ? fala('Ganhaste o circuito!') : fala('{0} ganhou o circuito!', o[0][0].nome); $('resTempo').textContent = fala('{0}: pontos somados das 5 pistas.', nomeCirc(copa.circ)); linhas(o.map(([c, p]) => [c, String(p)]));
+    $('resNota').textContent = ligado ? '' : fala('A ligação perdeu-se. Para jogarem outra vez, criem uma sala nova.'); botao(ligado ? fala('Voltar à sala') : fala('Nova sala'), true); if (!copa.fim) { copa.fim = true; Sound.fx(i < 2 ? 'vitoria' : 'fim'); }
   }
   M.outra = () => {
     if (!mestre() && !ligas.length) return fecha(''); if (!copa.fim) return copa.n === 4 ? podio() : mestre() && seguinte();
@@ -172,15 +172,15 @@ const Multi = (() => {
   // circuito personalizado: toca-se em 5 pistas, pela ordem em que se vão correr
   let escolha = [];
   function escolhe() { escolha = (sala.circ === MEU ? sala.lista : listaBoa(save.meu) ? save.meu : []).slice(); marca(); show('multiPistas'); $('multiPistas').scrollTop = 0; }
-  function marca() { for (const b of $('multiTodas').querySelectorAll('button')) { const n = escolha.indexOf(b.dataset.q); b.setAttribute('aria-pressed', n >= 0); b.disabled = n < 0 && escolha.length === 5; b.querySelector('b').textContent = n >= 0 ? n + 1 : ''; } const f = 5 - escolha.length; $('multiUsar').disabled = f > 0; $('multiUsar').textContent = f ? (f === 1 ? 'Falta 1 pista' : 'Faltam ' + f + ' pistas') : 'Usar estas 5 pistas'; }
+  function marca() { for (const b of $('multiTodas').querySelectorAll('button')) { const n = escolha.indexOf(b.dataset.q); b.setAttribute('aria-pressed', n >= 0); b.disabled = n < 0 && escolha.length === 5; b.querySelector('b').textContent = n >= 0 ? n + 1 : ''; } const f = 5 - escolha.length; $('multiUsar').disabled = f > 0; $('multiUsar').textContent = f ? (f === 1 ? fala('Falta 1 pista') : fala('Faltam {0} pistas', f)) : fala('Usar estas 5 pistas'); }
   M.sair = () => { const l = ligas.splice(0); for (const q of l) { q.c.manda(['adeus']); q.c.caiu = null; } setTimeout(() => l.forEach(q => q.c.fecha()), 250); fecha(''); };
   M.abre = abre;
   M.liga = () => { // prepara os botões, uma vez, no arranque
-    for (const c of [...CIRCUITOS, { id: MEU, nome: 'Personalizado…' }]) { const o = el('option', '', c.nome); o.value = c.id; $('multiCirc').append(o); }
-    for (const c of CIRCUITOS) { const d = el('div'); c.pistas.forEach((p, i) => { const b = el('button'), im = el('img'); b.type = 'button'; b.dataset.q = c.id + ' ' + i; im.src = 'img/' + p.img + '.jpg'; im.alt = ''; im.loading = 'lazy'; b.append(im, el('b'), el('span', '', p.nome)); b.onclick = () => { Sound.fx('clique'); const n = escolha.indexOf(b.dataset.q); n >= 0 ? escolha.splice(n, 1) : escolha.push(b.dataset.q); marca(); }; d.append(b); }); $('multiTodas').append(el('h3', '', c.nome), d); }
+    for (const c of [...CIRCUITOS, { id: MEU }]) { const o = vivo(el('option'), () => c.nome || fala('Personalizado…')); o.value = c.id; $('multiCirc').append(o); }
+    for (const c of CIRCUITOS) { const d = el('div'); c.pistas.forEach((p, i) => { const b = el('button'), im = el('img'); b.type = 'button'; b.dataset.q = c.id + ' ' + i; im.src = 'img/' + p.img + '.jpg'; im.alt = ''; im.loading = 'lazy'; b.append(im, el('b'), vivo(el('span'), () => p.nome)); b.onclick = () => { Sound.fx('clique'); const n = escolha.indexOf(b.dataset.q); n >= 0 ? escolha.splice(n, 1) : escolha.push(b.dataset.q); marca(); }; d.append(b); }); $('multiTodas').append(vivo(el('h3'), () => c.nome), d); }
     go('multiMudar', escolhe); go('multiPistasVoltar', () => show('multi')); go('multiUsar', () => { if (!mestre() || !listaBoa(escolha)) return; save.meu = escolha.slice(); store(); sala.circ = MEU; sala.lista = escolha.slice(); show('multi'); espalha(); });
-    for (const k in NIVEIS) { const o = el('option', '', NIVEIS[k].nome); o.value = k; $('multiNivel').append(o); }
-    for (const p of PERSONAGENS) { const b = el('button', 'pessoa'); b.type = 'button'; b.dataset.id = p.id; b.append(faceCanvas(p, 58), el('span', '', p.nome)); b.onclick = () => { Sound.fx('clique'); if (livre(p.id, eu)) { save.quem = p.id; store(); pick(); quero({ ch: p.id }); } }; $('multiLista').append(b); }
+    for (const k in NIVEIS) { const o = vivo(el('option'), () => NIVEIS[k].nome); o.value = k; $('multiNivel').append(o); }
+    for (const p of PERSONAGENS) { const b = el('button', 'pessoa'); b.type = 'button'; b.dataset.id = p.id; b.append(faceCanvas(p, 58), vivo(el('span'), () => p.nome)); b.onclick = () => { Sound.fx('clique'); if (livre(p.id, eu)) { save.quem = p.id; store(); pick(); quero({ ch: p.id }); } }; $('multiLista').append(b); }
     go('multiCriar', criar); $('multiForm').addEventListener('submit', e => { e.preventDefault(); Sound.init(); Sound.fx('clique'); entrar(); }); go('multiVoltar', () => { if (sala || porta || ligas.length) M.sair(); else { pedido++; modos(); } }); go('multiPronto', () => { const j = jog(eu); if (!j) return; guarda(); mestre() ? prepara() : quero({ pronto: !j.pronto }); });
     const guarda = () => { const n = texto($('multiNome').value, 12); if (n && jog(eu) && n !== jog(eu).nome) { save.nome = n; $('nome').value = n; store(); quero({ nome: n }); } }; $('multiNome').addEventListener('change', guarda);
     $('multiCirc').onchange = e => { const c = e.target.value; if (c === MEU) { escolhe(); return pinta(); } sala.circ = c; sala.lista = pistasDe(c); espalha(); }; $('multiNivel').onchange = e => { sala.nivel = e.target.value; espalha(); };

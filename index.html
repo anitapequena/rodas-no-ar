@@ -53,6 +53,7 @@ h2{font-size:26px;font-weight:900;font-style:italic;letter-spacing:-.02em;line-h
 #logo span+span,#splashNome span+span{color:var(--gema);margin-left:.7em}
 .menu{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
 #btJogar{font-size:25px;font-weight:900;font-style:italic;padding:13px 50px}
+.op:has(.bandeiras){flex-wrap:wrap;gap:6px 12px}.bandeiras{display:flex;gap:8px}.bandeiras button{display:flex;align-items:center;gap:8px;min-height:44px;padding:5px 12px 5px 7px;border:3px solid transparent;border-radius:13px;background:#efe8da;font-weight:700;font-size:16px}.bandeiras svg{width:39px;height:26px;border-radius:4px;box-shadow:0 0 0 1px #0002}.bandeiras [aria-pressed=true]{border-color:var(--ink);background:#fff}#titulo .canto{position:absolute;flex-direction:row;gap:8px;top:calc(14px + var(--st));right:calc(14px + var(--sr));margin:0}#titulo .canto button{background:#fffc}#titulo .canto [aria-pressed=true]{background:#fff;border-color:var(--gema)}
 #btDef{position:relative}
 #novo{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:var(--gema);border:3px solid var(--ink)}
 #escolha{background:linear-gradient(100deg,#141c3a00 45%,#141c3a99)}
@@ -186,7 +187,7 @@ h2{font-size:26px;font-weight:900;font-style:italic;letter-spacing:-.02em;line-h
   <button id="btPausa" type="button" aria-label="Pausa"><i></i><i></i></button>
 </div>
 
-<section class="ecra" id="titulo"><div>
+<section class="ecra" id="titulo"><div class="bandeiras canto" role="group" aria-label="Língua"><button type="button" data-l="pt" lang="pt-PT"><svg viewBox="0 0 60 40" aria-hidden="true"><path fill="#046a38" d="M0 0h24v40H0z"/><path fill="#da291c" d="M24 0h36v40H24z"/><circle cx="24" cy="20" r="9" fill="none" stroke="#ffe900" stroke-width="2.4"/><path d="M15 20h18M24 11v18" stroke="#ffe900" stroke-width="1.4"/><path fill="#da291c" stroke="#fff" stroke-width="1" d="M18.5 14h11v7.500a5.500 5.500 0 0 1-11 0z"/><path fill="#fff" d="M21 16h6v5.200a3 3 0 0 1-6 0z"/><path fill="#003399" d="M23.300 16.500h1.400v1.500h-1.400zM23.300 18.700h1.400v1.500h-1.400zM23.300 20.900h1.400v1.500h-1.400zM21.400 18.700h1.300v1.500h-1.300zM25.300 18.700h1.300v1.500h-1.300z"/></svg><span>Português</span></button><button type="button" data-l="en" lang="en"><svg viewBox="0 0 60 40" aria-hidden="true"><path fill="#012169" d="M0 0h60v40H0z"/><path stroke="#fff" stroke-width="8" d="M0 0l60 40M60 0L0 40"/><path stroke="#c8102e" stroke-width="3" d="M-1.500 1.200L28.500 21.200M31.500 18.800L61.500 38.800M58.500-1.200L28.500 18.800M31.500 21.200L1.500 41.200"/><path stroke="#fff" stroke-width="13" d="M30 0v40M0 20h60"/><path stroke="#c8102e" stroke-width="7.500" d="M30 0v40M0 20h60"/></svg><span>English</span></button></div><div>
   <h1 id="logo"></h1>
   <div class="menu"><button class="bt sim" id="btJogar" type="button">Jogar</button><button class="bt" id="btPresentes" type="button">Presentes</button><button class="bt" id="btDef" type="button">Definições<span id="novo" hidden></span></button></div>
 </div></section>
@@ -253,6 +254,7 @@ h2{font-size:26px;font-weight:900;font-style:italic;letter-spacing:-.02em;line-h
 
 <section class="ecra" id="definicoes" hidden><div class="cartao">
   <div class="linha"><h2>Definições</h2><button class="bt" id="btDefVoltar" type="button">Voltar</button></div>
+  <div class="op">Língua<div class="bandeiras " role="group" aria-label="Língua"><button type="button" data-l="pt" lang="pt-PT"><svg viewBox="0 0 60 40" aria-hidden="true"><path fill="#046a38" d="M0 0h24v40H0z"/><path fill="#da291c" d="M24 0h36v40H24z"/><circle cx="24" cy="20" r="9" fill="none" stroke="#ffe900" stroke-width="2.4"/><path d="M15 20h18M24 11v18" stroke="#ffe900" stroke-width="1.4"/><path fill="#da291c" stroke="#fff" stroke-width="1" d="M18.5 14h11v7.500a5.500 5.500 0 0 1-11 0z"/><path fill="#fff" d="M21 16h6v5.200a3 3 0 0 1-6 0z"/><path fill="#003399" d="M23.300 16.500h1.400v1.500h-1.400zM23.300 18.700h1.400v1.500h-1.400zM23.300 20.900h1.400v1.500h-1.400zM21.400 18.700h1.300v1.500h-1.300zM25.300 18.700h1.300v1.500h-1.300z"/></svg><span>Português</span></button><button type="button" data-l="en" lang="en"><svg viewBox="0 0 60 40" aria-hidden="true"><path fill="#012169" d="M0 0h60v40H0z"/><path stroke="#fff" stroke-width="8" d="M0 0l60 40M60 0L0 40"/><path stroke="#c8102e" stroke-width="3" d="M-1.500 1.200L28.500 21.200M31.500 18.800L61.500 38.800M58.500-1.200L28.500 18.800M31.500 21.200L1.500 41.200"/><path stroke="#fff" stroke-width="13" d="M30 0v40M0 20h60"/><path stroke="#c8102e" stroke-width="7.500" d="M30 0v40M0 20h60"/></svg><span>English</span></button></div></div>
   <label class="op">Música<input type="checkbox" id="musica" role="switch"></label>
   <label class="op">Efeitos e motor<input type="checkbox" id="efeitos" role="switch"></label>
   <label class="op">Ver de trás do carro<input type="checkbox" id="visao" role="switch"></label>
@@ -265,7 +267,7 @@ h2{font-size:26px;font-weight:900;font-style:italic;letter-spacing:-.02em;line-h
   <p class="nota">Na vista de cima, o joystick aponta para onde queres ir. Na vista de trás, vira para os lados. O botão vermelho acelera. Larga o acelerador para abrandar. Os presentes atuam logo que os apanhas.</p>
 </div></section>
 
-<script src="version.js"></script><script>progress(0.1)</script>
+<script src="version.js"></script><script src="lingua.js"></script><script>progress(0.1)</script>
 <script src="audio.js"></script><script>progress(0.12)</script>
 <script src="lib/three.js"></script><script>progress(0.34)</script>
 <script src="dados.js"></script><script>progress(0.35)</script>

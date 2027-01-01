@@ -140,7 +140,7 @@ OFICINA.junta({
     // três anos na mesma pista: ao passar um portal muda o chão, a vista, a luz e cada objeto
     const ARC = T.def.arcos || [], arcos = ARC.map(a => a.f).sort((a, b) => a - b), chao = root.children.find(o => o.isMesh && o.geometry.type === 'PlaneGeometry' && o.material.map), chaos = th.epocas.map(e => { const m = tex[e.chao].clone(); m.needsUpdate = true; m.repeat.copy(chao.material.map.repeat); return m; }), nomes = ['p_anos', 'p_anos2', 'p_anos3'];
     let atual = 0, lista = null, sala = false;
-    const muda = (k, anuncia) => { atual = k; lista.forEach(g => g.forEach((q, i) => q.visible = i === k)); chao.material.map = chaos[k]; luz(th.epocas[k].luz); if (world.room) { world.room.children[0].material.map = tex[nomes[k]]; sala = true; } if (anuncia && typeof recado === 'function') recado('Chegaste a ' + th.epocas[k].ano + '!', true); };
+    const muda = (k, anuncia) => { atual = k; lista.forEach(g => g.forEach((q, i) => q.visible = i === k)); chao.material.map = chaos[k]; luz(th.epocas[k].luz); if (world.room) { world.room.children[0].material.map = tex[nomes[k]]; sala = true; } if (anuncia && typeof recado === 'function') recado(fala('Chegaste a {0}!', th.epocas[k].ano), true); };
     world.epoca = k => { if (!lista) { lista = []; root.traverse(o => { if (o.userData.epocas) lista.push(o.userData.epocas); }); } muda(k, false); };
     world.anima.push((t, race) => {
       const c = race && race.cars.find(o => o.me); if (!lista) world.epoca(0); if (!c) return;
