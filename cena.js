@@ -145,41 +145,36 @@ const View = (() => {
     if (b === 'sapo') { a('soft', sph(.85), c.claro, [.28, -.32, 0], [0, 0, 0], [.95, .7, 1.05]); a('rubber', torus(.62, .045, 2.2), '#1f4a1a', [.42, -.18, 0], [1.5, 0, -1.1 - .0], 1); two(e => { a('soft', sph(.42), c.pelo, [.2, .78, e * .5]); a('glaze', sph(.33), '#ffffff', [.36, .84, e * .52]); a('gloss', sph(.19), '#15151f', [.58, .88, e * .53]); }); }
     else if (!nova || !nova.olhos) two(e => { a('glaze', sph(.25), '#ffffff', [.74, .2, e * .42], [0, 0, 0], [.7, 1.1, .9]); a('gloss', sph(.17), '#15151f', [.88, .2, e * .41], [0, 0, 0], [.6, 1.1, .9]); a('glow', sph(.05, 8, 6), '#ffffff', [.99, .29, e * .37]); });
   }
+  // peças pequenas dos carros, com menos faces
+  const caixa = (x, y, z, r = .05) => Math.min(x, y, z) < .07 ? new THREE.RoundedBoxGeometry(x, y, z, 1, Math.min(r, x / 2.01, y / 2.01, z / 2.01)) : rbox(x, y, z, r), anel = (r, q, a = TAU) => new THREE.TorusGeometry(r, q, r < .1 ? 6 : 8, r < .1 ? 14 : 28, a);
   const wheelGeo = {};
-  function wheel(r, w, rim) { const key = r + rim; if (wheelGeo[key]) return wheelGeo[key].clone(); const k = kit(); k.add('rubber', lathe([[r * .5, -w / 2], [r * .9, -w / 2], [r, -w * .32], [r, w * .32], [r * .9, w / 2], [r * .5, w / 2]], 22), '#1b1c24', [0, 0, 0], [Math.PI / 2, 0, 0]); k.add('gloss', cyl(r * .58, r * .58, w * .9, 20), rim, [0, 0, 0], [Math.PI / 2, 0, 0]); k.add('metal', cyl(r * .2, r * .2, w * 1.06, 12), '#f4f4f4', [0, 0, 0], [Math.PI / 2, 0, 0]); for (let i = 0; i < 8; i++) k.add('rubber', rbox(.05, .03, w * .9, .01), '#101118', [Math.cos(i * TAU / 8) * r * 1.0, Math.sin(i * TAU / 8) * r, 0], [0, 0, i * TAU / 8 + 1.57]); return (wheelGeo[key] = k.done()).clone(); }
-  const PERFIS = {
-    faisca: { w: .34, p: [[-.5, .16], [-.5, .3], [-.3, .36], [-.02, .3], [.25, .3], [.55, .2], [.56, .13], [0, .1]], r: [.18, .15], rim: '#ffd23f' },
-    salpico: { w: .42, p: [[-.5, .14], [-.52, .34], [-.3, .44], [0, .36], [.3, .38], [.52, .28], [.53, .14], [0, .1]], r: [.15, .15], rim: '#ffffff' },
-    trufa: { w: .38, p: [[-.52, .15], [-.55, .28], [-.35, .36], [0, .3], [.3, .29], [.58, .2], [.58, .13], [0, .1]], r: [.15, .15], rim: '#ffb3c7' },
-    pantufa: { w: .46, p: [[-.54, .18], [-.55, .36], [-.3, .36], [.05, .38], [.4, .42], [.54, .36], [.55, .17], [0, .14]], r: [.19, .19], rim: '#c2391f' },
-    gelado: { w: .38, p: [[-.5, .14], [-.54, .3], [-.3, .38], [0, .32], [.3, .33], [.57, .26], [.6, .16], [0, .1]], r: [.15, .14], rim: '#ffffff' },
-    pipoca: { w: .36, p: [[-.52, .16], [-.54, .36], [-.32, .42], [0, .32], [.3, .3], [.55, .24], [.56, .14], [0, .11]], r: [.2, .14], rim: '#2b2f45' },
-  };
+  function wheel(r, w, E) {
+    const key = [r, E.rim, E.pneu, E.roda, E.raio].join(); if (wheelGeo[key]) return wheelGeo[key].clone();
+    const k = kit(), P = E.pneu || '#1b1c24', D = [Math.PI / 2, 0, 0], rede = E.roda === 'rede'; k.add('rubber', lathe([[r * .5, -w / 2], [r * .9, -w / 2], [r, -w * .32], [r, w * .32], [r * .9, w / 2], [r * .5, w / 2]], 22), P, [0, 0, 0], D); k.add('gloss', cyl(r * .62, r * .62, w * .9, 20), E.rim, [0, 0, 0], D); k.add('metal', cyl(r * .2, r * .2, w * 1.14, 12), '#f4f4f4', [0, 0, 0], D);
+    const esc = '#' + C(P).multiplyScalar(.55).getHexString(); for (let i = 0; i < 8; i++) { const q = i * TAU / 8; k.add('rubber', caixa(rede ? .03 : .05, .03, w * .9, .01), rede ? E.raio : esc, [Math.cos(q) * r, Math.sin(q) * r, 0], [0, 0, q + 1.57]); }
+    if (E.roda) for (const e of [-1, 1]) { const z = e * w * .47; for (let i = 0; i < 6; i++) { const q = i * TAU / 6, at = m => [Math.cos(q) * r * m, Math.sin(q) * r * m, z];
+      if (E.roda === 'raios' || rede) k.add('gloss', caixa(r * .46, r * .13, .02, .006), E.raio, at(.38), [0, 0, q]); else if (E.roda === 'flor') k.add('gloss', sph(r * .2, 10, 8), E.raio, at(.38), [0, 0, q], [1.1, .8, .3]); else if (E.roda === 'bolacha') k.add('gloss', sph(r * .1, 8, 6), E.raio, at(i % 2 ? .78 : .42), [0, 0, 0], [1, 1, .7]); else if (E.roda === 'estrela' && i < 5) { const t = i * TAU / 5; k.add('gloss', cone(r * .22, r * .5, 4), E.raio, [Math.cos(t) * r * .33, Math.sin(t) * r * .33, z], [0, 0, t - Math.PI / 2], [1, 1, .25]); } }
+      if (E.roda === 'bola') k.add('soft', anel(r * .62, r * .07), E.raio, [0, 0, z]); }
+    return (wheelGeo[key] = k.done()).clone(); }
   function car(c) {
-    const id = c.corpo || c.id, P = PERFIS[id], k = kit(), w = P.w, side = w / 2 + .05, G = '#dfe4ee', g = new THREE.Group(), body = new THREE.Group();
-    k.add('gloss', slab(shapeOf(P.p), w - .1, .07, 5), c.carro, [0, 0, -(w - .1) / 2]);
+    const E = CARROS[c.id], k = kit(), w = E.w, side = w / 2 + .05, G = '#dfe4ee', g = new THREE.Group(), body = new THREE.Group(), formas = { k, c, sph, cyl, rbox, lathe, cone, slab, shapeOf, torus: anel }; formas.rbox = caixa;
+    E.f(formas); k.add('rubber', rbox(1, .05, w + .02, .02), '#20222e', [0, .1, 0]);
     // habitáculo, volante, para-brisas
-    k.add('rubber', cyl(.17, .15, .1, 24), '#1d2030', [-.1, .345, 0], [0, 0, 0], [1.1, 1, 1]); k.add('gloss', torus(.18, .028), c.risca, [-.1, .385, 0], [Math.PI / 2, 0, 0], [1.1, 1, 1]);
-    k.add('glass', new THREE.CylinderGeometry(.2, .23, .15, 24, 1, true, .55, 2.05), '#fff', [-.06, .44, 0]);
+    k.add('rubber', cyl(.17, .15, .1, 24), '#1d2030', [-.1, .345, 0], [0, 0, 0], [1.1, 1, 1]); k.add('gloss', torus(.18, .028), c.risca, [-.1, .395, 0], [Math.PI / 2, 0, 0], [1.1, 1, 1]);
+    k.add('glass', new THREE.CylinderGeometry(.2, .23, .15, 24, 1, true, .55, 2.05), '#fff', [-.06, .45, 0]);
     for (const e of [-1, 1]) {
-      k.add('glow', sph(.055, 14, 10), '#fff8d8', [.53, .24, e * w * .36], [0, 0, 0], [.6, 1, 1]); k.add('metal', torus(.056, .014), G, [.545, .24, e * w * .36], [0, Math.PI / 2, 0]); k.add('glow', sph(.035, 10, 8), '#ff2a2a', [-.545, .27, e * w * .36], [0, 0, 0], [.5, 1, 1.4]);
-      k.add('metal', cyl(.03, .03, .16, 12), G, [-.58, .17, e * .07], [0, 0, Math.PI / 2]); k.add('rubber', cyl(.02, .02, .17, 10), '#111', [-.585, .17, e * .07], [0, 0, Math.PI / 2]);
-      for (const [x, r] of [[-.33, P.r[0]], [.34, P.r[1]]]) k.add('gloss', torus(r + .035, .035, Math.PI), c.carro, [x, r, e * (side + .03)], [0, 0, 0], [1, 1, 1.9]);
+      if (E.luz) { const [x, y, z] = E.luz; k.add('glow', sph(.05, 14, 10), '#fff8d8', [x, y, e * z], [0, 0, 0], [.6, 1, 1]); k.add('metal', torus(.052, .014), G, [x + .012, y, e * z], [0, Math.PI / 2, 0]); }
+      if (E.tras) { const [x, y, z] = E.tras; k.add('glow', sph(.035, 10, 8), '#ff2a2a', [x, y, e * z], [0, 0, 0], [.6, 1, 1.4]); }
+      if (E.escape) { k.add('metal', cyl(.03, .03, .16, 12), G, [-.58, .17, e * .07], [0, 0, Math.PI / 2]); k.add('rubber', cyl(.02, .02, .17, 10), '#111', [-.585, .17, e * .07], [0, 0, Math.PI / 2]); }
+      for (const [x, r] of [[-.33, E.r[0]], [.34, E.r[1]]]) if (E.guarda) k.add('gloss', torus(r + .035, .035, Math.PI), c.carro, [x, r, e * (side + .03)], [0, 0, 0], [1, 1, 1.9]); else k.add('metal', cyl(.025, .025, .12, 10), G, [x, r, e * (w / 2)], [Math.PI / 2, 0, 0]);
     }
-    k.add('metal', rbox(.05, .05, w + .12, .02), G, [.585, .14, 0]); k.add('rubber', rbox(1, .05, w + .02, .02), '#20222e', [0, .1, 0]);
-    if (id === 'faisca' || id === 'pipoca') for (const e of [-1, 1]) k.add('gloss', rbox(.34, .02, .05, .01), c.risca, [.34, .345 - (id === 'pipoca' ? .01 : .005), e * .07], [0, 0, -.2]);
-    if (id === 'faisca') { for (const e of [-1, 1]) k.add('metal', rbox(.03, .16, .03, .01), G, [-.44, .43, e * .12]); k.add('gloss', rbox(.17, .03, .5, .015), c.risca, [-.47, .52, 0], [0, 0, .15]); }
-    if (c.id === 'salpico') for (const [x, y, z, r] of [[.34, .415, .1, .055], [.28, .42, -.11, .045], [.44, .37, -.03, .04], [-.4, .455, .09, .05], [-.38, .46, -.1, .055]]) k.add('gloss', sph(r, 14, 10), c.risca, [x, y, z], [0, 0, 0], [1, .35, 1]);
-    if (c.id === 'trufa') { k.add('gloss', rbox(.07, .02, w + .04, .01), c.risca, [.3, .355, 0], [0, 0, -.1]); k.add('soft', sph(.11), '#ffffff', [-.6, .34, 0]); }
-    if (c.id === 'pantufa') { for (const e of [-1, 1]) { k.add('gloss', rbox(.3, .1, .04, .02), c.risca, [-.42, .46, e * .2]); k.add('metal', cyl(.025, .025, .34, 10), G, [.1, .5, e * .25]); } k.add('gloss', rbox(.04, .1, .44, .02), c.risca, [-.56, .46, 0]); k.add('metal', rbox(.04, .16, .34, .01), G, [.6, .28, 0]); k.add('soft', sph(.1), '#c58b4b', [-.43, .46, .06]); k.add('soft', sph(.08), '#d9a266', [-.37, .45, -.08]); }
-    if (c.id === 'gelado') { k.add('gloss', sph(.19), c.risca, [.36, .31, 0], [0, 0, 0], [1, .55, .85]); k.add('gloss', sph(.045), '#e8301c', [.4, .44, 0]); }
-    if (id === 'pipoca') { k.add('metal', rbox(.2, .12, .17, .03), G, [.3, .42, 0]); for (const e of [-1, 1]) for (const i of [0, 1, 2]) k.add('metal', cyl(.022, .022, .16, 8), G, [.24 + i * .07, .41, e * .14], [e * 1.1, 0, 0]); }
     k.add('soft', sph(.15), c.pelo, [-.12, .42, 0], [0, 0, 0], [.9, 1, 1]); k.add('soft', torus(.12, .05), c.risca, [-.11, .52, 0], [Math.PI / 2, 0, 0]);
-    const mais = TURMA.extras({ k, sph, cyl, rbox, lathe, cone, torus })[c.id]; if (mais) mais();
+    const mais = E.extra && TURMA.extras(formas)[c.id]; if (mais) mais();
     head(k, c, [-.09, .7, 0], .215);
     body.add(k.done()); g.add(body);
-    const wh = []; for (const [x, r, f] of [[-.33, P.r[0], 0], [.34, P.r[1], 1]]) for (const e of [-1, 1]) { const q = new THREE.Group(), s = wheel(r, .15, P.rim); q.add(s); q.position.set(x, r, e * (side + .05)); g.add(q); wh.push({ q, s, r, f }); }
-    g.userData = { body, wh, ch: c }; g.scale.setScalar(1.06); return g;
+    const wh = []; for (const [x, r, f] of [[-.33, E.r[0], 0], [.34, E.r[1], 1]]) for (const e of [-1, 1]) { const q = new THREE.Group(), s = wheel(r, .15, E); q.add(s); q.position.set(x, r, e * (side + .05)); g.add(q); wh.push({ q, s, r, f }); }
+    let gira = null; if (E.helice) { const h = kit(); for (let i = 0; i < 3; i++) { const q = i * TAU / 3; h.add('gloss', rbox(.02, .2, .06, .01), '#8a5a2e', [0, Math.cos(q) * .12, Math.sin(q) * .12], [q, 0, 0]); h.add('gloss', rbox(.022, .045, .062, .01), c.pelo, [0, Math.cos(q) * .205, Math.sin(q) * .205], [q, 0, 0]); } h.add('gloss', sph(.05, 16, 12), c.pelo, [.01, 0, 0], [0, 0, 0], [1.3, 1, 1]); gira = h.done(); gira.position.set(E.helice[0], E.helice[1], 0); body.add(gira); }
+    g.userData = { body, wh, ch: c, gira }; g.scale.setScalar(1.06); return g;
   }
 
   /* ---- comida e loiça ---- */
@@ -479,7 +474,7 @@ const View = (() => {
       if (m.gh !== c.ghost > 0) { m.gh = c.ghost > 0; vestir(m.g, m.gh); }
       m.or.visible = c.orbs > 0 && !(c.orbs < 1.5 && Math.floor(t * 10) % 2); if (m.or.visible) m.or.rotation.y = t * 5; m.ch.visible = c.rain > 0;
       if (m.ch.visible) { const d = m.ch.children[m.ch.children.length - 1]; for (let i = 0; i < 14; i++) { tmp.position.set(Math.sin(i * 2.4) * .6, -.35 - (t * 2.6 + i * .37) % 1.3, Math.cos(i * 2.4) * .5); tmp.rotation.set(0, 0, 0); tmp.scale.setScalar(1); tmp.updateMatrix(); d.setMatrixAt(i, tmp.matrix); } d.instanceMatrix.needsUpdate = true; }
-      for (const w of u.wh) { w.s.rotation.z -= f * U * dt / w.r; w.q.rotation.y = w.f ? -c.steer * .42 : 0; }
+      if (u.gira) u.gira.rotation.x += (.1 + f * .002) * 60 * dt; for (const w of u.wh) { w.s.rotation.z -= f * U * dt / w.r; w.q.rotation.y = w.f ? -c.steer * .42 : 0; }
       m.g.visible = !(c.inv > 0 && c.spin <= 0 && Math.floor(t * 12) % 2); m.b.visible = c.shield > 0 && !(c.shield < 2 && Math.floor(c.shield * 6) % 2); if (m.b.visible) m.b.scale.setScalar(1 + Math.sin(t * 5) * .03);
       if (m.l) { m.l.position.copy(m.g.position); m.l.position.y += 1.5 * c.size + .05; m.l.position.z -= .55; m.l.visible = c.fall <= 0 && mode !== 'tras'; }
     }
