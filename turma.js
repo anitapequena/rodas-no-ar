@@ -20,11 +20,13 @@ const TURMA = (() => {
   const H = Math.PI / 2, T2 = Math.PI * 2;
   // so: a cabeça não leva a bola de base; olhos: a própria cabeça trata dos olhos
   const cabecas = ({ sph, cyl, rbox, lathe, cone, torus }) => ({
-    cacador: { so: true, olhos: true, f(a, c, two) { // fato amarelo torrado com capuz, viseira escura e máscara de piloto de caça com o tubo só de um lado
+    cacador: { so: true, olhos: true, f(a, c, two) { // touca de aviador com os óculos levantados e máscara de piloto de caça com o tubo só de um lado
       const P = '#1c1e26', tubo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[1.16, -.42, .12], [1.3, -.66, .4], [1.08, -.82, .84], [.56, -.9, 1.12], [-.1, -1.02, 1.1]].map(v => new THREE.Vector3(...v))), 40, .115, 12);
       a('soft', sph(1.06, 32, 22), c.pelo, [-.1, .1, 0], [0, 0, 0], [1, 1.04, 1.02]); a('soft', lathe([[.72, -.55], [1.02, -.72], [1.1, -1.02], [.98, -1.2], [.6, -1.16]], 36), c.pelo, [-.06, 0, 0]);
-      a('rubber', torus(.74, .1), c.pelo, [.58, .1, 0], [0, H, 0], [1, 1.08, 1]); a('rubber', sph(.74, 28, 20), P, [.48, .08, 0], [0, 0, 0], [.72, 1.02, .96]);
-      a('gloss', sph(.7, 30, 20), '#39424f', [.6, .36, 0], [0, 0, 0], [.74, .5, 1.04]); a('glaze', sph(.68, 30, 20), '#24506a', [.66, .36, 0], [0, 0, 0], [.74, .42, .98]); two(e => a('glow', sph(.07, 10, 8), '#ffffff', [1.11, .46, e * .25 + .05], [0, 0, 0], [.4, 1, 1.5]));
+      a('rubber', torus(.74, .1), c.pelo, [.58, .1, 0], [0, H, 0], [1, 1.08, 1]); a('soft', sph(.74, 28, 20), '#e3a878', [.48, .08, 0], [0, 0, 0], [.72, 1.02, .96]);
+      two(e => { a('glaze', sph(.2, 18, 14), '#ffffff', [.94, .3, e * .27], [0, -e * .25, 0], [.5, 1.15, .95]); a('gloss', sph(.12, 14, 10), '#15151f', [1.03, .29, e * .26], [0, 0, 0], [.45, 1.15, .9]); a('glow', sph(.04, 8, 6), '#ffffff', [1.08, .36, e * .26 + .03]); a('soft', rbox(.07, .07, .3, .03), '#4a2a1a', [.95, .6, e * .28], [e * .15, 0, 0]);
+        a('rubber', cyl(.37, .4, .26, 28), '#5a3320', [.55, 1.02, e * .38], [0, 0, -.61]); a('metal', cyl(.33, .33, .3, 28), '#d9a441', [.56, 1.035, e * .38], [0, 0, -.61]); a('glaze', sph(.28, 20, 14), '#5fc6ea', [.63, 1.135, e * .38], [0, 0, -.61], [1, .45, 1]); a('glow', sph(.055, 10, 8), '#ffffff', [.66, 1.28, e * .38 + .1]); });
+      a('metal', rbox(.1, .1, .2, .03), '#d9a441', [.62, 1.13, 0], [0, 0, -.61]); a('rubber', torus(1.1, .075), '#5a3320', [-.1, .12, 0], [H, .96, 0]);
       a('rubber', sph(.46, 24, 18), P, [.86, -.28, 0], [0, 0, -.2], [.95, .86, .86]); a('rubber', cyl(.2, .27, .26, 24), '#3a3e4b', [1.2, -.36, .04], [0, 0, -H - .2]); a('metal', cyl(.14, .14, .28, 20), '#8a93a5', [1.22, -.36, .04], [0, 0, -H - .2]);
       a('rubber', tubo, '#3a3e4b'); for (let i = 1; i < 15; i++) { const t = i / 15, v = tubo.parameters.path.getPointAt(t), d = tubo.parameters.path.getTangentAt(t), m = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), d)); a('rubber', torus(.12, .028), P, [v.x, v.y, v.z], [m.x, m.y, m.z]); }
       two(e => { a('rubber', rbox(.62, .11, .05, .02), '#3a3e4b', [.66, -.2, e * .6], [0, e * .75, .25]); a('metal', rbox(.12, .16, .07, .02), '#8a93a5', [.84, -.24, e * .47], [0, e * .9, .25]); });
