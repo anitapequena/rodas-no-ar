@@ -26,4 +26,13 @@ const PODERES = {
   berlindes: { nome: 'Berlindes', faz: 'Ninguém se chega a ti', dur: 7, som: 'berlindes', cor: '#5ab0ff' },
   buzina: { nome: 'Buzina gigante', faz: 'Tudo para longe!', dur: 0, som: 'buzina', cor: '#ffcf57' },
   duplo: { nome: 'Dois em um', faz: 'Vieram dois presentes', dur: 0, som: 'duplo', cor: '#ff7fb0' },
+  tapete: { nome: 'Tapete voador', faz: 'Passas por cima de tudo', dur: 5, som: 'fantasma', cor: '#ffd23f' },
+  gelo: { nome: 'Cubo de gelo', faz: 'Congelaste quem vai à frente', dur: 2.2, som: 'encolhe', cor: '#aee9ff' },
+  patos: { nome: 'Patinhos', faz: 'Três patos lá atrás', dur: 0, som: 'azeite', cor: '#ffd23f' },
+  relogio: { nome: 'Tempo extra', faz: 'Mais 5 segundos', dur: 0, som: 'despertador', cor: '#3fa9f5' },
+  // azares: saem das mesmas caixas, nos níveis normal e avançado
+  cola: { nome: 'Azar! Pastilha elástica', faz: 'Ficaste colado ao chão', dur: 2.6, som: 'azeite', cor: '#ff6fb5' },
+  pneu: { nome: 'Azar! Pneu furado', faz: 'O carro abana', dur: 3.5, som: 'queda', cor: '#5b6178' },
+  tinta: { nome: 'Azar! Tinta', faz: 'Não se vê nada', dur: 3.5, som: 'encolhe', cor: '#4b2a86' },
+  tonto: { nome: 'Azar! Pião', faz: 'Andaste à roda', dur: 0, som: 'piao', cor: '#b06cf0' },
 };

@@ -25,6 +25,14 @@ function buildTrack(def) {
   }
   // alisa as curvas, para a berma de dentro nunca dobrar sobre si própria
   for (let k = 0; k < 900; k++) { const c = raw.map(p => [p[0], p[1]]), m = raw.length; for (let i = 0; i < m; i++) { const a = c[(i + m - 1) % m], b = c[(i + 1) % m]; raw[i][0] = c[i][0] * .5 + (a[0] + b[0]) * .25; raw[i][1] = c[i][1] * .5 + (a[1] + b[1]) * .25; } }
+  // curvas: [f, comprimento, desvio] acrescenta um S a um troço direito; mapa diz para onde foi cada fração da volta
+  const medir = r => { const o = [0]; for (let i = 0; i < r.length; i++) { const q = r[(i + 1) % r.length]; o.push(o[i] + Math.hypot(q[0] - r[i][0], q[1] - r[i][1])); } return o; };
+  let mapa = f => f;
+  if (def.curvas && def.curvas.length) {
+    const c0 = medir(raw), L0 = c0[c0.length - 1], m = raw.length, N0 = raw.map((p, i) => { const a = raw[(i + m - 1) % m], b = raw[(i + 1) % m], h = Math.hypot(b[0] - a[0], b[1] - a[1]); return [-(b[1] - a[1]) / h, (b[0] - a[0]) / h]; });
+    for (const [f, len, amp] of def.curvas) raw.forEach((p, i) => { const u = (c0[i] - f * L0) / len; if (u <= 0 || u >= 1) return; const o = amp * 1.3 * Math.sin(u * TAU) * Math.sin(u * Math.PI) ** 1.5; p[0] += N0[i][0] * o; p[1] += N0[i][1] * o; });
+    const c1 = medir(raw), L1 = c1[c1.length - 1]; mapa = f => { const s = f * L0; let j = 0; while (j < m - 1 && c0[j + 1] < s) j++; return (c1[j] + (c1[j + 1] - c1[j]) * (s - c0[j]) / (c0[j + 1] - c0[j])) / L1; };
+  }
   let L = 0; const cum = [0];
   for (let i = 0; i < raw.length; i++) { const q = raw[(i + 1) % raw.length]; L += Math.hypot(q[0] - raw[i][0], q[1] - raw[i][1]); cum.push(L); }
   const N = Math.round(L / 12), step = L / N, pts = [];
@@ -34,7 +42,7 @@ function buildTrack(def) {
     pts.push({ x: p[0] + (q[0] - p[0]) * u, y: p[1] + (q[1] - p[1]) * u });
   }
   pts.forEach((p, i) => { const a = pts[(i + N - 1) % N], b = pts[(i + 1) % N], h = Math.hypot(b.x - a.x, b.y - a.y); p.tx = (b.x - a.x) / h; p.ty = (b.y - a.y) / h; });
-  const T = { def, L, N, step, pts, half: def.half };
+  const T = { def, L, N, step, pts, half: def.half, mapa };
   const mod = (a, b) => ((a % b) + b) % b;
   T.at = (prog, lane = 0) => {
     const f = mod(prog, L) / step, i = Math.floor(f) % N, u = f - Math.floor(f), p = pts[i], q = pts[(i + 1) % N];
@@ -102,7 +110,7 @@ function buildTrack(def) {
     for (const z of T.zones) { if (x < z.box[0] || x > z.box[1] || y < z.box[2] || y > z.box[3]) continue; const m = T.project(x, y, z.s, 0, z.len); if (m.dist < def.half + 40 && m.prog >= z.s && m.prog <= z.s + z.len) return m; } return null;
   };
   T.solids = [...def.solidos, ...pil];
-  T.ramps = [...def.rampas.map(f => ({ s: f * L, len: 120, alt: 42 })), ...(def.lombas || []).map(f => ({ s: f * L, len: 86, alt: 23, lomba: true }))];
+  T.ramps = [...def.rampas.map(f => ({ s: f * L, len: 120, alt: def.altura || 42 })), ...(def.lombas || []).map(f => ({ s: f * L, len: 86, alt: 23, lomba: true }))];
   // tapetes: troços que empurram o carro para a frente (v > 0) ou para trás; lane e larg dizem que parte da pista ocupam
   T.tapetes = (def.tapetes || []).map(t => ({ ...t, s: t.f * L }));
   T.tapete = (prog, lane) => T.tapetes.find(t => mod(prog - t.s, L) < t.len && Math.abs(lane - t.lane) < t.larg / 2);
