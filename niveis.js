@@ -2,9 +2,9 @@
 // A dificuldade está na pista e nos adversários: os comandos são iguais em todos os níveis.
 // Cada pista está escrita no nível normal; aqui tira-se ou junta-se o que muda no fácil e no avançado.
 const NIVEIS = {
-  facil: { nome: 'Fácil', nota: 'Menos obstáculos na pista e adversários mais lentos.', rival: -.1, alcance: -.34, erra: 52, ia: .5, azar: 0 },
-  normal: { nome: 'Normal', nota: 'Todos os obstáculos, adversários à altura e alguns azares nas caixas.', rival: -.035, alcance: -.24, erra: 42, ia: 1, azar: .08 },
-  avancado: { nome: 'Avançado', nota: 'Mais curvas, obstáculos e saltos difíceis, adversários melhores, mais azares nas caixas e uma corrida contra o relógio.', rival: .05, alcance: -.12, erra: 20, ia: 2.2, azar: .2 },
+  facil: { nome: 'Fácil', nota: 'Menos obstáculos na pista e adversários mais lentos.', rival: -.1, alcance: -.34, erra: 52, ia: .5, azar: 0, paciencia: 1e9 },
+  normal: { nome: 'Normal', nota: 'Todos os obstáculos, adversários à altura e alguns azares nas caixas.', rival: -.035, alcance: -.24, erra: 42, ia: 1, azar: .18, paciencia: 5 },
+  avancado: { nome: 'Avançado', nota: 'Mais curvas, obstáculos e saltos difíceis, adversários melhores, mais azares nas caixas e uma corrida contra o relógio.', rival: .05, alcance: -.12, erra: 20, ia: 2.2, azar: .3, paciencia: 3 },
 };
 const variantes = new Map();
 function variante(def, nivel) {

@@ -49,10 +49,20 @@ function newRace(demo) {
 }
 const FESTA = ['#ffc531', '#e8301c', '#2fa03c', '#0f86d6', '#ff6fb5'], RITMO = 300;
 const alive = c => c.fall <= 0;
-function hit(c) {
+// Conta quem apanhou quem: [o que se diz do outro, o que te apanhou a ti, se foi a tua própria armadilha]
+const PARTIDA = {
+  pato: ['pisou o teu pato!', 'um pato', 'Pisaste o teu próprio pato!'], azeite: ['escorregou no teu azeite!', 'azeite', 'Escorregaste no teu próprio azeite!'], ervilhas: ['levou com as tuas ervilhas!', 'ervilhas'],
+  berlindes: ['bateu nos teus berlindes!', 'berlindes'], buzina: ['levou com a tua buzina!', 'a buzina'], gigante: ['levou um encontrão teu!', 'um encontrão'],
+};
+let feitoT = 0;
+function conta(vitima, autor, k) {
+  if (!autor || (!vitima.me && !autor.me)) return; const p = PARTIDA[k], e = $('feito'), mau = vitima.me;
+  e.textContent = vitima === autor ? p[2] : mau ? autor.nome + ' apanhou-te com ' + p[1] + '!' : vitima.nome + ' ' + p[0]; e.className = mau ? 'mau' : ''; e.hidden = false; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; feitoT = 2.6; if (!mau) Sound.fx('volta', .6);
+}
+function hit(c, autor, como) {
   if (c.inv > 0 || c.big > 0 || c.rocket > 0 || c.ghost > 0 || c.spin > 0 || !alive(c)) return;
   if (c.shield > 0) { c.shield = 0; c.inv = .6; burst(c.x, c.y, '#9be3ff', 12); if (c.me) Sound.fx('bolha'); return; }
-  c.spin = .95 * (c.me ? TOMBO : 1); c.inv = c.spin + 1; burst(c.x, c.y, '#fff3c4', 8); if (c.me) { Sound.fx('piao'); shake = .5; }
+  if (!race.demo) conta(c, autor, como); c.spin = .95 * (c.me ? TOMBO : 1); c.inv = c.spin + 1; burst(c.x, c.y, '#fff3c4', 8); if (c.me) { Sound.fx('piao'); shake = .5; }
 }
 function burst(x, y, col, n, sp = 150, up = 0) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = sp * (.3 + Math.random()); race.parts.push({ up, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 2 + Math.random() * 5, col, t: .5 + Math.random() * .3 }); } if (race.parts.length > 220) race.parts.splice(0, race.parts.length - 220); }
 function respawn(c) {
@@ -71,7 +81,8 @@ const SORTE = { // pesos do 1.º ao 4.º lugar; quem vai em primeiro só recebe 
 const RECUPERA = ['pimenta', 'gasosa', 'iman', 'mola', 'fermento', 'duplo', 'tapete']; // saem mais quanto mais longe se vai do primeiro
 const AZARES = { cola: 3, pneu: 3, tonto: 2, tinta: 3 }; // só nos níveis normal e avançado
 function givePower(c) {
-  if (!c.ruim && Math.random() < nivel().azar) return azar(c); c.ruim = false;
+  // quem joga apanha sempre um azar de vez em quando, nunca dois seguidos
+  c.boas = (c.boas || 0) + 1; if (!c.ruim && (Math.random() < nivel().azar || (c.me && c.boas > nivel().paciencia))) { c.boas = 0; return azar(c); } c.ruim = false;
   const order = rank(), pos = order.indexOf(c), front = order[pos - 1], gap = front ? front.prog - c.prog : 1e9, behind = order[pos + 1], w = {};
   for (const k in SORTE) w[k] = SORTE[k][pos];
   if (gap > 1000) w.ervilhas = 0; if (gap > 1500 || gap < 60 || (front && (front.end || !alive(front) || front.rocket > 0 || front.cut !== null)) || c.cut !== null) w.troca = 0; if (gap > 2600) w.iman = 0;
@@ -91,7 +102,7 @@ function azar(c) {
 }
 function aplicaAzar(c, k) {
   const D = PODERES[k].dur; if (k === 'cola') c.goo = D; if (k === 'pneu') c.flat = D; if (k === 'tinta') c.ink = D; if (k === 'tonto') { c.spin = .95; c.inv = Math.max(c.inv, 1.3); }
-  burst(c.x, c.y, PODERES[k].cor, 14); if (c.me) { c.pw = { k, t: Math.max(1.8, D), max: Math.max(1.8, D) }; c.pega = { k, t: 1.2 }; Sound.fx(PODERES[k].som); say(PODERES[k].nome, 1.2); shake = .3; }
+  burst(c.x, c.y, PODERES[k].cor, 14); if (c.me) { c.pw = { k, t: Math.max(3, D), max: Math.max(3, D) }; c.pega = { k, t: 1.2 }; Sound.fx(PODERES[k].som); say(PODERES[k].nome, 1.2); shake = .3; }
 }
 function maisTempo(c) { race.tempo += 5; race.mais = 1; c.got = .3; c.pega = { k: 'relogio', t: 1.2 }; Sound.fx(PODERES.relogio.som); say('+5 segundos!', 1); }
 function applyPower(c, k) {
@@ -106,10 +117,10 @@ function applyPower(c, k) {
   if (k === 'nuvem' && order[pos - 1]) hurt(order[pos - 1], 'rain', D, 'Tens uma nuvem em cima!');
   if (k === 'buzina') { // empurra quem estiver perto para longe
     for (let i = 0; i < 26; i++) { const a = i / 26 * TAU; race.parts.push({ up: c.h + 10, x: c.x, y: c.y, vx: Math.cos(a) * 560, vy: Math.sin(a) * 560, r: 9, col: i % 2 ? '#ffcf57' : '#fff8e0', t: .6 }); }
-    for (const o of race.cars) { const dx = o.x - c.x, dy = o.y - c.y, d = Math.hypot(dx, dy) || 1; if (o === c || d > 320 || o.end || o.rocket > 0 || o.big > 0 || o.ghost > 0 || !alive(o)) continue; if (o.shield <= 0 && o.inv <= 0) { const f = o.me ? 190 : 300; o.vx += dx / d * f; o.vy += dy / d * f; } hit(o); }
+    for (const o of race.cars) { const dx = o.x - c.x, dy = o.y - c.y, d = Math.hypot(dx, dy) || 1; if (o === c || d > 320 || o.end || o.rocket > 0 || o.big > 0 || o.ghost > 0 || !alive(o)) continue; if (o.shield <= 0 && o.inv <= 0) { const f = o.me ? 190 : 300; o.vx += dx / d * f; o.vy += dy / d * f; } hit(o, c, 'buzina'); }
     if (c.me) shake = .5;
   }
-  if (k === 'duplo') { const par = [['gasosa', 'berlindes'], ['bolha', 'gasosa'], ['fermento', 'berlindes'], ['pimenta', 'azeite'], ['fantasma', 'gasosa'], ['bolha', 'berlindes'], ['tapete', 'patos'], ['tapete', 'berlindes']][Math.floor(Math.random() * 8)]; par.forEach(q => applyPower(c, q)); c.last = k; if (c.me) { c.pega = { k, t: 1.2 }; const t = Math.max(...par.map(q => PODERES[q].dur)); c.pw = { k, t, max: t }; Sound.fx('duplo'); say(par.map(q => PODERES[q].nome.replace('!', '')).join(' e ') + '!', 1.4); } return; }
+  if (k === 'duplo') { const par = [['gasosa', 'berlindes'], ['bolha', 'gasosa'], ['fermento', 'berlindes'], ['pimenta', 'azeite'], ['fantasma', 'gasosa'], ['bolha', 'berlindes'], ['tapete', 'patos'], ['tapete', 'berlindes']][Math.floor(Math.random() * 8)]; par.forEach(q => applyPower(c, q)); c.last = k; if (c.me) { c.pega = { k, t: 1.2 }; const t = Math.max(3, ...par.map(q => PODERES[q].dur)); c.pw = { k, t, max: t }; Sound.fx('duplo'); c.pw.txt = par.map(q => PODERES[q].nome.replace('!', '')).join(' e '); say(c.pw.txt + '!', 1.4); } return; }
   if (k === 'fermento') { c.big = D; c.small = 0; }
   if (k === 'iman') c.magnet = D;
   if (k === 'tapete') { c.carpet = D; c.slip = c.goo = c.flat = 0; }
@@ -121,7 +132,7 @@ function applyPower(c, k) {
   if (k === 'despertador') for (const o of race.cars) hurt(o, 'slow', D, 'Ficaste em câmara lenta!');
   if (k === 'pocao') order.slice(0, pos).forEach(o => hurt(o, 'small', D, 'Encolheram-te!'));
   if (k === 'troca') { const o = order[pos - 1]; if (o) { burst(o.x, o.y, PODERES[k].cor, 14); for (const q of ['x', 'y', 'a', 'vx', 'vy', 'prog', 'cut', 'h', 'vh', 'air', 'base', 'onR']) [c[q], o[q]] = [o[q], c[q]]; c.inv = o.inv = .8; burst(o.x, o.y, PODERES[k].cor, 14); if (o.me) say('Trocaram de lugar contigo!', 1); } }
-  if (c.me) { c.pw = { k, t: Math.max(1.8, D), max: Math.max(1.8, D) }; Sound.fx(PODERES[k].som); say(PODERES[k].nome, 1); }
+  if (c.me) { c.pw = { k, t: Math.max(3, D), max: Math.max(3, D) }; Sound.fx(PODERES[k].som); say(PODERES[k].nome, 1); }
 }
 
 function surface(c) {
@@ -140,7 +151,7 @@ function surface(c) {
   if (m.dist < T.half + 8) { sp = 1; road = true; }
   else T.cuts.forEach((k, i) => {
     const q = cutPos(k, c.x, c.y), s = ((c.prog % T.L) + T.L) % T.L;
-    if (q.d > 0 && q.d < k.len * .6 && Math.abs(q.lane) < k.half + (c.alvo === i ? 62 : 12) && Math.abs(s - k.sIn) < 230) c.cut = i;
+    if (q.d > 0 && q.d < k.len * .6 && Math.abs(q.lane) < k.half + (c.alvo === i && k.salto ? 62 : 12) && Math.abs(s - k.sIn) < 230) c.cut = i;
   });
   if (c.cut === null) c.prog = m.prog;
   return { sp, grip, road, dist: m.dist, lane: m.lane };
@@ -346,17 +357,17 @@ function stepWorld(dt) {
     a.x -= nx * o * k; a.y -= ny * o * k; b.x += nx * o * (1 - k); b.y += ny * o * (1 - k);
     const vn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
     if (vn < 0) { const J = -1.4 * vn; a.vx -= nx * J * k; a.vy -= ny * J * k; b.vx += nx * J * (1 - k); b.vy += ny * J * (1 - k); if (vn < -70 && (a.me || b.me) && a.bump <= 0) { a.bump = .25; Sound.fx('choque'); } }
-    for (const [p, q] of [[a, b], [b, a]]) if ((p.big > 0 || p.rocket > 0) && !q.big && q.rocket <= 0) hit(q);
+    for (const [p, q] of [[a, b], [b, a]]) if ((p.big > 0 || p.rocket > 0) && !q.big && q.rocket <= 0) hit(q, p, 'gigante');
   }
   for (const b of r.boxes) {
     if (b.pop > 0) b.pop -= dt; if (b.off > 0) { b.off -= dt; continue; }
     for (const c of r.cars) if (!(b.rel && !c.me) && c.got <= 0 && c.rocket <= 0 && !c.end && alive(c) && Math.abs(c.h - b.e) < 60 && Math.hypot(b.x - c.x, b.y - c.y) < 40 * Math.max(1, c.size * .8)) { b.off = 4.5; b.pop = b.dur = c.me ? .5 : .35; b.quem = c; for (const cor of b.rel ? ['#3fa9f5', '#ffffff'] : FESTA) burst(b.x, b.y, cor, c.me ? 5 : 2, c.me ? 260 : 150, b.e + 35); if (c.me) Sound.fx('apanha'); b.rel ? maisTempo(c) : givePower(c); break; }
   }
-  for (const c of r.cars) if (c.orbs > 0 && alive(c)) for (const o of r.cars) if (o !== c && alive(o) && !o.end && Math.abs(o.h - c.h) < 30 && Math.hypot(o.x - c.x, o.y - c.y) < 78 + RAIO * o.size && o.inv <= 0 && o.spin <= 0) hit(o);
-  for (const o of r.oils) { o.t -= dt; o.safe -= dt; for (const c of r.cars) if (alive(c) && !c.end && Math.abs(c.h - o.h) < 15 && c.carpet <= 0 && (c !== o.own || o.safe < 0) && Math.hypot(o.x - c.x, o.y - c.y) < o.r + 8 && !c.big && c.inv <= 0) { hit(c); o.t = Math.min(o.t, .15); } }
+  for (const c of r.cars) if (c.orbs > 0 && alive(c)) for (const o of r.cars) if (o !== c && alive(o) && !o.end && Math.abs(o.h - c.h) < 30 && Math.hypot(o.x - c.x, o.y - c.y) < 78 + RAIO * o.size && o.inv <= 0 && o.spin <= 0) hit(o, c, 'berlindes');
+  for (const o of r.oils) { o.t -= dt; o.safe -= dt; for (const c of r.cars) if (alive(c) && !c.end && Math.abs(c.h - o.h) < 15 && c.carpet <= 0 && (c !== o.own || o.safe < 0) && Math.hypot(o.x - c.x, o.y - c.y) < o.r + 8 && !c.big && c.inv <= 0) { hit(c, o.own, o.pato ? 'pato' : 'azeite'); o.t = Math.min(o.t, .15); } }
   for (const p of r.peas) { // as ervilhas rolam pela pista fora, curvas incluídas, até apanharem alguém
     p.t -= dt; p.prog += p.v * dt; let best = null, bd = 420;
-    for (const c of r.cars) { if (c === p.own || !alive(c) || c.end) continue; if (Math.abs(c.h - p.h) < 40 && Math.hypot(c.x - p.x, c.y - p.y) < RAIO * c.size + 12) { hit(c); p.t = 0; burst(p.x, p.y, '#8edb4d', 6); } const d = c.prog - p.prog; if (c.cut === null && d > -20 && d < bd) { best = c; bd = d; } }
+    for (const c of r.cars) { if (c === p.own || !alive(c) || c.end) continue; if (Math.abs(c.h - p.h) < 40 && Math.hypot(c.x - p.x, c.y - p.y) < RAIO * c.size + 12) { hit(c, p.own, 'ervilhas'); p.t = 0; burst(p.x, p.y, '#8edb4d', 6); } const d = c.prog - p.prog; if (c.cut === null && d > -20 && d < bd) { best = c; bd = d; } }
     if (best) p.lane += clamp(T.project(best.x, best.y, best.prog, 60, 60).lane - p.lane, -260 * dt, 260 * dt);
     const q = T.at(p.prog, p.lane); p.x = q.x; p.y = q.y; p.h = q.e;
   }
@@ -397,6 +408,7 @@ function drawMap() {
   const s = 164 / T.def.w; mg.setTransform(MS, 0, 0, MS, 0, 0); mg.clearRect(0, 0, 196, 138); mg.translate(16, 16);
   mg.lineJoin = 'round'; for (const [w, c] of [[12, 'rgba(20,28,58,.85)'], [6.5, '#fff6e3']]) { mg.lineWidth = w; mg.strokeStyle = c; mg.beginPath(); for (let i = 0; i < T.N; i += 8) mg.lineTo(T.pts[i].x * s, T.pts[i].y * s); mg.closePath(); mg.stroke(); }
   for (const b of T.bridges) for (const [w, c] of [[11, '#1f2a56'], [6.5, '#ffcf8a']]) { mg.lineCap = 'butt'; mg.lineWidth = w; mg.strokeStyle = c; mg.beginPath(); for (let q = -b.flat - 90; q <= b.flat + 90; q += 30) { const p = T.at(b.s + q); mg.lineTo(p.x * s, p.y * s); } mg.stroke(); }
+  for (const o of race.oils) { dot(o.x * s, o.y * s, 3.6, '#16204a'); dot(o.x * s, o.y * s, 2.4, o.own.me ? '#ffd23f' : '#ff5a6a'); } // armadilhas: amarelas as nossas, vermelhas as dos outros
   for (const c of race.cars) if (!c.me) { dot(c.x * s, c.y * s, 5, '#16204a'); dot(c.x * s, c.y * s, 3.6, c.ch.carro); }
   const m = race.cars.find(c => c.me); if (m) { // nós: a cara da personagem num círculo vermelho, com uma seta para onde vamos
     const x = m.x * s, y = m.y * s, r = 11.5 + Math.sin(race.clock * 5 || 0) * .8, d = atras() ? 1 : 1; mg.save(); mg.translate(x, y); mg.rotate(m.a); mg.fillStyle = '#fff'; mg.beginPath(); mg.moveTo(r + 8 * d, 0); mg.lineTo(r - 3, -7.5); mg.lineTo(r - 3, 7.5); mg.fill(); mg.fillStyle = '#e8301c'; mg.beginPath(); mg.moveTo(r + 5.5, 0); mg.lineTo(r - 3, -5); mg.lineTo(r - 3, 5); mg.fill(); mg.restore();
@@ -412,7 +424,7 @@ let shown = null;
 function hud() {
   const me = race.cars.find(c => c.me); if (!me) return;
   $('pos').textContent = (me.end ? race.pos + 1 : rank().indexOf(me) + 1) + 'º'; $('volta').textContent = clamp(me.lap + 1, 1, T.def.voltas) + '/' + T.def.voltas;
-  const w = me.pw, b = $('poder'); if (shown !== (w ? w.k : null)) { shown = w ? w.k : null; b.hidden = !w; if (w) { b.classList.toggle('azar', w.k in AZARES); b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; const g = $('poderCv').getContext('2d'); g.clearRect(0, 0, 192, 192); g.drawImage(View.icon(w.k), 0, 0); $('poderNome').textContent = PODERES[w.k].faz; } }
+  const w = me.pw, b = $('poder'); if (shown !== (w ? w.k : null)) { shown = w ? w.k : null; b.hidden = !w; if (w) { b.classList.toggle('azar', w.k in AZARES); b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; const g = $('poderCv').getContext('2d'); g.clearRect(0, 0, 192, 192); g.drawImage(View.icon(w.k), 0, 0); $('poderTit').textContent = PODERES[w.k].nome; $('poderNome').textContent = w.txt || PODERES[w.k].faz; } }
   if (w) b.style.setProperty('--v', clamp(w.t / w.max, 0, 1));
   const rel = race.tempo !== null, e = $('tempo'); if (e.hidden === rel) { e.hidden = !rel; document.body.classList.toggle('relogio', rel); }
   if (rel) { const s = Math.ceil(race.tempo), x = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); if (e.textContent !== x) e.textContent = x; e.className = race.mais > 0 ? 'mais' : s <= 10 ? 'pouco' : ''; }
@@ -433,6 +445,7 @@ function frame(now) {
   View.draw(race, paused ? 0 : dt, atras() ? 'tras' : 'corrida', me || rank()[0], calm.matches ? 0 : shake);
   if (screen === 'corrida' && !paused && !document.hidden) watch(now - prev); prev = now;
   if (sayT > 0 && !paused && (sayT -= dt) <= 0) $('aviso').textContent = '';
+  if (feitoT > 0 && !paused && (feitoT -= dt) <= 0) $('feito').hidden = true;
   if (me) hud();
   Sound.engine(me ? Math.hypot(me.vx, me.vy) : 0, me && me.slide || 0, me && me.gas && race.count <= 0, !!me && !paused && screen === 'corrida' && me.fall <= 0);
 }
@@ -467,7 +480,7 @@ async function start() {
     catch (x) { console.error(x); T = null; race = null; e.hidden = true; loading = false; $('falha').hidden = false; return; }
     e.hidden = true; loading = false;
   }
-  paused = false; releaseAll(); $('aviso').textContent = ''; Sound.rate(1); Sound.music(propria()); shown = undefined; $('dicas').hidden = false; newRace(false); $('dica1').textContent = atras() ? 'Vira para os lados' : 'Aponta para onde queres ir'; show('corrida'); acc = 0; last = performance.now(); }
+  paused = false; releaseAll(); $('aviso').textContent = ''; $('feito').hidden = true; Sound.rate(1); Sound.music(propria()); shown = undefined; $('dicas').hidden = false; newRace(false); $('dica1').textContent = atras() ? 'Vira para os lados' : 'Aponta para onde queres ir'; show('corrida'); acc = 0; last = performance.now(); }
 function pause() { if (screen !== 'corrida') return; if (race.done) return; paused = true; releaseAll(); $('btVista').textContent = atras() ? 'Ver de cima' : 'Ver de trás do carro'; $('btSair').textContent = treino ? treino.solto ? 'Escolher outra pista' : 'Voltar ao circuito' : 'Sair da corrida'; show('pausa'); }
 function resume() { paused = false; show('corrida'); last = performance.now(); acc = 0; }
 function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; }
@@ -522,6 +535,18 @@ function modos() {
   um('livre', 'Modo livre', 'Escolhe a pista que quiseres, de qualquer circuito.', CIRCUITOS.slice(0, 6).map((c, i) => c.pistas[(i * 2 + 1) % 5]));
   um('comp', 'Competição', 'Faz um circuito completo, soma pontos e luta pelo primeiro lugar.', circ.pistas);
   show('modo');
+}
+// Página que explica tudo o que pode sair das caixas.
+function presentes() {
+  const w = $('preLista'); if (!w.firstChild) for (const [t, n, ks] of [
+    ['Ajudam-te', '', ['pimenta', 'gasosa', 'iman', 'mola', 'fermento', 'bolha', 'fantasma', 'tapete', 'troca', 'duplo']],
+    ['Atrapalham os outros', '', ['patos', 'azeite', 'ervilhas', 'berlindes', 'buzina', 'despertador', 'pocao', 'nuvem', 'gelo']],
+    ['Azares', 'Só nos níveis normal e avançado. A bolha protege-te.', Object.keys(AZARES)],
+    ['Caixas azuis', 'Só no nível avançado, que é contra o relógio.', ['relogio']]]) {
+    w.append(el('h3', '', t)); if (n) w.append(el('p', 'nota', n)); const ul = el('ul'); w.append(ul);
+    for (const k of ks) { const li = el('li'), c = el('canvas'), d = el('div'); c.width = c.height = 120; c.getContext('2d').drawImage(View.icon(k), 0, 0, 120, 120); d.append(el('b', '', PODERES[k].nome.replace('Azar! ', '').replace('!', '')), el('span', '', PODERES[k].faz)); li.append(c, d); ul.append(li); }
+  }
+  show('presentes'); $('presentes').scrollTop = 0;
 }
 let livreI = 0;
 function correrLivre() { treino = { i: livreI, solto: true }; save.faixa = (save.faixa + 1) % MUSICAS.length; store(); start(); }
@@ -593,7 +618,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { pau
 for (const n of ['pointerup', 'touchend', 'keydown']) addEventListener(n, () => Sound.init(), { passive: true });
 
 const go = (id, f) => $(id).addEventListener('click', () => { Sound.init(); Sound.fx('clique'); f(); });
-go('btJogar', () => show('escolha')); go('btDef', () => { show('definicoes'); updateUi(); }); go('btEscVoltar', () => show('titulo'));
+go('btJogar', () => show('escolha')); go('btDef', () => { show('definicoes'); updateUi(); }); go('btEscVoltar', () => show('titulo')); go('btPresentes', presentes); go('btPreVoltar', () => show('titulo'));
 $('formNome').addEventListener('submit', e => { e.preventDefault(); save.nome = $('nome').value.trim().slice(0, 12); store(); $('nome').blur(); Sound.fx('clique'); modos(); });
 go('btTacasVoltar', () => $('tacas').dataset.meio ? toMenu() : modos()); go('btModoVoltar', () => show('escolha')); go('btContinuar', resume); go('btReiniciar', start); go('btSair', () => treino ? voltarAoCircuito() : toMenu()); go('btVista', () => { const v = atras() ? 'cima' : 'tras'; if (T.def.paredes) vistaDentro = v; else { save.visao = v; $('visao').checked = atras(); store(); } $('dica1').textContent = atras() ? 'Vira para os lados' : 'Aponta para onde queres ir'; $('btVista').textContent = atras() ? 'Ver de cima' : 'Ver de trás do carro'; }); go('btOutra', () => treino ? voltarAoCircuito() : taca.fim ? startCup() : next()); go('btMenu', () => treino ? start() : toMenu()); go('btDefVoltar', () => show('titulo'));
 $('musica').checked = save.musica; $('efeitos').checked = save.efeitos; $('nome').value = save.nome;

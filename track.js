@@ -12,6 +12,12 @@ const CIRCUITOS = [
   { id: 'jardim', nome: 'Jardim e parque infantil', pistas: [] },
   { id: 'aeroporto', nome: 'Aeroporto', pistas: [] },
 ];
+// A mesma pista em maior: a largura da estrada e o tamanho das coisas ficam iguais, só cresce o caminho.
+function maior(d, k) {
+  const e = v => Math.round(v * k), P = p => [e(p[0]), e(p[1])];
+  return { ...d, rev: 4, w: e(d.w), h: e(d.h), pontos: d.pontos.map(P), solidos: d.solidos.map(o => o.x2 === undefined ? { ...o, x: e(o.x), y: e(o.y), r: Math.round(o.r * (1 + (k - 1) * .5)) } : { ...o, x: e(o.x), y: e(o.y), x2: e(o.x) + o.x2 - o.x, y2: e(o.y) + o.y2 - o.y }),
+    atalhos: d.atalhos.map(c => { const q = { ...c, a: P(c.a), b: P(c.b) }; if (c.salto) q.salto = { ...c.salto, d: Math.round(c.salto.d * k) }; return q; }), moveis: d.moveis.map(m => m.orbita ? { ...m, orbita: { ...m.orbita, x: e(m.orbita.x), y: e(m.orbita.y) } } : m), ...(d.formigas ? { formigas: { ...d.formigas, a: P(d.formigas.a), b: P(d.formigas.b) } } : {}) };
+}
 const prontas = c => c.pistas.filter(p => p.def).map(p => p.def);
 
 function buildTrack(def) {

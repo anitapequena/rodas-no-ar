@@ -95,6 +95,10 @@ h2{font-size:26px;font-weight:900;font-style:italic;letter-spacing:-.02em;line-h
 @media (min-aspect-ratio:1/1){#tacas>div{grid-template-columns:1fr;gap:9px}#palco{aspect-ratio:auto;height:clamp(118px,calc(100vh - 272px),420px)}#percurso div{aspect-ratio:16/6}#percurso li{font-size:14px}#tacas>div{position:relative}#tacas .niveis{position:absolute;top:0;right:124px;width:min(44%,330px)}}
 @media (min-aspect-ratio:1/1){#splash>div,#titulo{align-items:flex-start;padding-left:calc(34px + env(safe-area-inset-left));padding-right:50vw}#splash{background:linear-gradient(90deg,#141c3aa0,#141c3a00 60%)}#titulo{background:linear-gradient(90deg,#141c3a90,#141c3a00 60%)}}
 .placa i{font-style:normal}.relogio .placa i{display:none}#tempo{font-size:27px;font-weight:900;font-variant-numeric:tabular-nums;background:#fff;color:var(--ink);border-radius:12px;padding:0 10px;align-self:center}#tempo.pouco{background:var(--tomate);color:#fff;animation:bate .5s infinite alternate}#tempo.mais{background:#35c46a;color:#fff;animation:pop .28s cubic-bezier(.2,1.7,.4,1)}@keyframes bate{to{transform:scale(1.12)}}
+#poderTit{display:block;font-weight:900;line-height:1.15}#poderNome{display:block;font-size:14px;line-height:1.2;font-weight:500}#poder>div{min-width:0;max-width:230px}#poder canvas{flex:none}
+#feito{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(18px + var(--sb));background:#ffc21a;color:var(--ink);border-radius:14px;padding:8px 16px;font-weight:800;font-size:17px;text-align:center;width:max-content;max-width:min(92vw,420px);animation:feito .3s cubic-bezier(.2,1.7,.4,1)}#feito.mau{background:#6a2bb5;color:#fff}@keyframes feito{from{transform:translateX(-50%) scale(.5)}}
+@media (max-aspect-ratio:1/1){#feito{bottom:calc(186px + var(--sb))}}
+#presentes .linha{flex-wrap:nowrap;position:sticky;top:-15px;background:var(--creme);padding:8px 0;z-index:1}#preLista h3{font-size:21px;font-weight:900;font-style:italic;margin:18px 0 6px}#preLista ul{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:4px 18px}#preLista li{display:grid;grid-template-columns:60px 1fr;gap:10px;align-items:center;min-height:64px}#preLista canvas{width:60px;height:60px;background:#efe8da;border-radius:14px}#preLista b{display:block;font-size:17px;line-height:1.2}#preLista span{font-size:15px;line-height:1.25;display:block}
 #tinta{position:absolute;inset:0;width:100%;height:100%}
 #poder.azar{background:#6a2bb5;animation:azar .5s}@keyframes azar{0%{transform:scale(.4)}30%{transform:scale(1.15) rotate(-7deg)}50%{transform:rotate(7deg)}75%{transform:rotate(-4deg)}}
 #modo{background:#141c3ae6;color:#fff}#modo>div{width:min(100%,860px);display:grid;gap:16px}#modo .bt{color:var(--ink)}#modo .linha{flex-wrap:nowrap}
@@ -143,7 +147,7 @@ h2{font-size:26px;font-weight:900;font-style:italic;letter-spacing:-.02em;line-h
 #btPausa i{width:6px;height:19px;border-radius:3px;background:#fff}
 @media (max-aspect-ratio:1/1){.relogio .placa{gap:9px;padding:3px 12px}#mapa{top:calc(66px + var(--st));right:calc(4px + var(--sr))}#poder{top:calc(76px + var(--st));left:calc(10px + var(--sl));max-width:182px}#escolha{align-items:flex-end;background:linear-gradient(#141c3a00 45%,#141c3a99)}#escolha .cartao{width:100%;margin:auto 0 0}#lista{grid-template-rows:auto auto;grid-auto-columns:92px}.pessoa canvas{width:64px!important}}
 @media (max-height:430px){#resultado .bt{padding:8px 14px;min-height:44px;font-size:16px}#resultado .menu{flex-wrap:nowrap}.cartao{padding:13px 16px}h2{font-size:22px}#titulo>div{gap:16px}#resLista{gap:4px;margin:8px 0}#lista{margin:6px 0}}
-@media (prefers-reduced-motion:reduce){.pop,#poder,#poder.azar,#tempo.pouco,#tempo.mais{animation:none}}
+@media (prefers-reduced-motion:reduce){#feito,.pop,#poder,#poder.azar,#tempo.pouco,#tempo.mais{animation:none}}
 </style>
 </head>
 <body>
@@ -158,7 +162,8 @@ h2{font-size:26px;font-weight:900;font-style:italic;letter-spacing:-.02em;line-h
 <div id="hud" hidden>
   <div class="placa"><span id="pos">1º</span><span><i>Volta </i><span id="volta">1/3</span></span><span id="tempo" role="timer" hidden></span></div>
   <canvas id="mapa" width="392" height="276" aria-hidden="true"></canvas>
-  <div id="poder" hidden><canvas id="poderCv" width="192" height="192"></canvas><div><span id="poderNome"></span><i></i></div></div>
+  <div id="poder" hidden><canvas id="poderCv" width="192" height="192"></canvas><div><b id="poderTit"></b><span id="poderNome"></span><i></i></div></div>
+  <div id="feito" role="status" hidden></div>
   <svg id="tinta" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" hidden><g fill="#2b1650"></g></svg>
   <div id="aviso" role="status"></div>
 </div>
@@ -171,7 +176,7 @@ h2{font-size:26px;font-weight:900;font-style:italic;letter-spacing:-.02em;line-h
 
 <section class="ecra" id="titulo"><div>
   <h1 id="logo"></h1>
-  <div class="menu"><button class="bt sim" id="btJogar" type="button">Jogar</button><button class="bt" id="btDef" type="button">Definições<span id="novo" hidden></span></button></div>
+  <div class="menu"><button class="bt sim" id="btJogar" type="button">Jogar</button><button class="bt" id="btPresentes" type="button">Presentes</button><button class="bt" id="btDef" type="button">Definições<span id="novo" hidden></span></button></div>
 </div></section>
 
 <section class="ecra" id="escolha" hidden>
@@ -184,6 +189,11 @@ h2{font-size:26px;font-weight:900;font-style:italic;letter-spacing:-.02em;line-h
     <form id="formNome"><label for="nome">O teu nome</label><div><input id="nome" maxlength="12" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button class="bt sim">Continuar</button></div></form>
   </div>
 </section>
+
+<section class="ecra" id="presentes" hidden><div class="cartao">
+  <div class="linha"><h2>O que sai das caixas</h2><button class="bt" id="btPreVoltar" type="button">Voltar</button></div>
+  <div id="preLista"></div>
+</div></section>
 
 <section class="ecra" id="modo" hidden><div>
   <div class="linha"><h2>Como queres jogar?</h2><button class="bt" id="btModoVoltar" type="button">Voltar</button></div>
