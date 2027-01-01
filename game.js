@@ -13,7 +13,9 @@ let T = null, circ = CIRCUITOS.find(c => c.id === save.circ) || CIRCUITOS[0], ta
 const input = { on: false, jx: 0, jy: 0, gas: false, kl: false, kr: false, kg: false, kb: false };
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const canvas = $('jogo'), box = { W: 0, H: 0 };
-const atras = () => save.visao === 'tras';
+// há pistas feitas para se ver por dentro: começam sempre de trás, e a escolha feita na pausa vale só para elas
+let vistaDentro = 'tras';
+const atras = () => (T && T.def.paredes ? vistaDentro : save.visao) === 'tras';
 // Dificuldade: quanto o jogo ajuda a conduzir, quão vivo é o volante e quão depressa andam os outros.
 const NIVEIS = {
   facil: { nome: 'Fácil', nota: 'O carro segue a pista quase sozinho e os adversários andam devagar.', ajuda: 1, vira: 2.5, fora: .82, rival: -.1, alcance: -.34, azar: .6 },
@@ -358,13 +360,17 @@ function watch(ms) { if (ms > 90) return; seen++; slow += ms > 24 ? 1 : 0; if (s
 
 /* mapa */
 const mapCv = $('mapa'), mg = mapCv.getContext('2d'), MS = 2;
+let cara = null, caraDe = '';
 const dot = (x, y, r, f) => { mg.fillStyle = f; mg.beginPath(); mg.arc(x, y, r, 0, TAU); mg.fill(); };
 function drawMap() {
-  const s = 110 / T.def.w; mg.setTransform(MS, 0, 0, MS, 0, 0); mg.clearRect(0, 0, 120, 84); mg.translate(5, 5);
-  mg.lineJoin = 'round'; for (const [w, c] of [[9, 'rgba(31,42,86,.75)'], [5, '#fff6e3']]) { mg.lineWidth = w; mg.strokeStyle = c; mg.beginPath(); for (let i = 0; i < T.N; i += 8) mg.lineTo(T.pts[i].x * s, T.pts[i].y * s); mg.closePath(); mg.stroke(); }
-  for (const b of T.bridges) for (const [w, c] of [[10, '#1f2a56'], [5, '#ffd23f']]) { mg.lineCap = 'butt'; mg.lineWidth = w; mg.strokeStyle = c; mg.beginPath(); for (let q = -b.flat - 90; q <= b.flat + 90; q += 30) { const p = T.at(b.s + q); mg.lineTo(p.x * s, p.y * s); } mg.stroke(); }
-  for (const c of race.cars) if (!c.me) dot(c.x * s, c.y * s, 3.4, c.ch.carro);
-  const m = race.cars.find(c => c.me); if (m) { dot(m.x * s, m.y * s, 5.8, '#fff'); dot(m.x * s, m.y * s, 4, m.ch.carro); }
+  const s = 164 / T.def.w; mg.setTransform(MS, 0, 0, MS, 0, 0); mg.clearRect(0, 0, 196, 138); mg.translate(16, 16);
+  mg.lineJoin = 'round'; for (const [w, c] of [[12, 'rgba(20,28,58,.85)'], [6.5, '#fff6e3']]) { mg.lineWidth = w; mg.strokeStyle = c; mg.beginPath(); for (let i = 0; i < T.N; i += 8) mg.lineTo(T.pts[i].x * s, T.pts[i].y * s); mg.closePath(); mg.stroke(); }
+  for (const b of T.bridges) for (const [w, c] of [[11, '#1f2a56'], [6.5, '#ffcf8a']]) { mg.lineCap = 'butt'; mg.lineWidth = w; mg.strokeStyle = c; mg.beginPath(); for (let q = -b.flat - 90; q <= b.flat + 90; q += 30) { const p = T.at(b.s + q); mg.lineTo(p.x * s, p.y * s); } mg.stroke(); }
+  for (const c of race.cars) if (!c.me) { dot(c.x * s, c.y * s, 5, '#16204a'); dot(c.x * s, c.y * s, 3.6, c.ch.carro); }
+  const m = race.cars.find(c => c.me); if (m) { // nós: a cara da personagem num círculo vermelho, com uma seta para onde vamos
+    const x = m.x * s, y = m.y * s, r = 11.5 + Math.sin(race.clock * 5 || 0) * .8, d = atras() ? 1 : 1; mg.save(); mg.translate(x, y); mg.rotate(m.a); mg.fillStyle = '#fff'; mg.beginPath(); mg.moveTo(r + 8 * d, 0); mg.lineTo(r - 3, -7.5); mg.lineTo(r - 3, 7.5); mg.fill(); mg.fillStyle = '#e8301c'; mg.beginPath(); mg.moveTo(r + 5.5, 0); mg.lineTo(r - 3, -5); mg.lineTo(r - 3, 5); mg.fill(); mg.restore();
+    dot(x, y, r + 2, '#fff'); dot(x, y, r, '#e8301c'); dot(x, y, r - 2.4, '#ffe9a8'); if (caraDe !== m.ch.id) { caraDe = m.ch.id; cara = View.face(m.ch, 60); } mg.drawImage(cara, x - 9.5, y - 9.5, 19, 19);
+  }
 }
 const fmt = t => { const m = Math.floor(t / 60), s = (t % 60).toFixed(1).padStart(4, '0'); return m + ':' + s.replace('.', ','); };
 let shown = null;
@@ -525,7 +531,7 @@ for (const n of ['pointerup', 'touchend', 'keydown']) addEventListener(n, () => 
 const go = (id, f) => $(id).addEventListener('click', () => { Sound.init(); Sound.fx('clique'); f(); });
 go('btJogar', () => show('escolha')); go('btDef', () => { show('definicoes'); updateUi(); }); go('btEscVoltar', () => show('titulo'));
 $('formNome').addEventListener('submit', e => { e.preventDefault(); save.nome = $('nome').value.trim().slice(0, 12); store(); $('nome').blur(); Sound.fx('clique'); cups(); });
-go('btTacasVoltar', () => $('tacas').dataset.meio ? toMenu() : show('escolha')); go('btContinuar', resume); go('btReiniciar', start); go('btSair', toMenu); go('btVista', () => { save.visao = atras() ? 'cima' : 'tras'; $('visao').checked = atras(); store(); $('dica1').textContent = atras() ? 'Vira para os lados' : 'Aponta para onde queres ir'; $('btVista').textContent = atras() ? 'Ver de cima' : 'Ver de trás do carro'; }); go('btOutra', () => taca.fim ? startCup() : next()); go('btMenu', toMenu); go('btDefVoltar', () => show('titulo'));
+go('btTacasVoltar', () => $('tacas').dataset.meio ? toMenu() : show('escolha')); go('btContinuar', resume); go('btReiniciar', start); go('btSair', toMenu); go('btVista', () => { const v = atras() ? 'cima' : 'tras'; if (T.def.paredes) vistaDentro = v; else { save.visao = v; $('visao').checked = atras(); store(); } $('dica1').textContent = atras() ? 'Vira para os lados' : 'Aponta para onde queres ir'; $('btVista').textContent = atras() ? 'Ver de cima' : 'Ver de trás do carro'; }); go('btOutra', () => taca.fim ? startCup() : next()); go('btMenu', toMenu); go('btDefVoltar', () => show('titulo'));
 $('musica').checked = save.musica; $('efeitos').checked = save.efeitos; $('nome').value = save.nome;
 $('musica').onchange = e => { save.musica = Sound.on.music = e.target.checked; Sound.apply(); store(); };
 const side = () => document.body.classList.toggle('trocado', save.trocar); side();

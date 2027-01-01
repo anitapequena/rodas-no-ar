@@ -14,15 +14,15 @@ const CEMITERIO = {
 const CASTELO = {
   id: 'castelo', nome: 'Dentro do castelo', tema: 'castelo', muro: true, guardas: true, w: 3800, h: 2400, half: 100, voltas: 2, paredes: true, sobre: [0, 0],
   pontos: [[1000, 2160], [2000, 2160], [3000, 2165], [3470, 2050], [3560, 1600], [3560, 1000], [3500, 420], [3120, 240], [2500, 240], [1700, 240], [800, 240], [370, 400], [320, 760], [400, 1010], [650, 1130], [900, 1030], [1010, 800], [1080, 610], [1270, 530], [1450, 620], [1500, 900], [1500, 1450], [1640, 1740], [2000, 1805], [2350, 1805], [2660, 1730], [2765, 1450], [2765, 1050], [2775, 760], [2850, 610], [3000, 550], [3150, 610], [3230, 760], [3235, 1050], [3170, 1330], [2950, 1450], [2300, 1450], [1500, 1450], [900, 1450], [450, 1530], [300, 1820], [480, 2110]],
-  colinas: [{f: 0.6505, flat: 1625, sub: 470, alt: 160, andar: true, escada: true}, {f: 0.3122, flat: 130, sub: 210, alt: 62, arco: true}, {f: 0.426, flat: 120, sub: 200, alt: 62, arco: true}],
+  colinas: [{f: 0.2416, flat: 347, sub: 420, alt: 160, escada: true}, {f: 0.6505, flat: 1625, sub: 470, alt: 160, andar: true, escada: true}, {f: 0.3122, flat: 130, sub: 210, alt: 62, arco: true}, {f: 0.426, flat: 120, sub: 200, alt: 62, arco: true}],
   fossos: [{x: 2000, y: 42, w: 200, h: 640, cy: 520}, {x: 42, y: 560, w: 830, h: 190, cx: 690}],
   atalhos: [{a: [2775, 2156], b: [3560, 1201], half: 54, speed: 0.9, ia: 0.2, tapado: 'pedra', folga: 215}],
   solidos: [{t: 'trono', x: 2494, y: 607, r: 180}, {t: 'mesona', x: 1806, y: 1041, r: 170}, {t: 'caldeirao', x: 744, y: 1858, r: 120}, {t: 'armadura', x: 221, y: 1115, r: 85}, {t: 'armadura', x: 1066, y: 1222, r: 85}, {t: 'armadura', x: 3505, y: 2211, r: 80}, {t: 'armadura', x: 280, y: 249, r: 80}, {t: 'candelabro', x: 3638, y: 2053, r: 80}, {t: 'candelabro', x: 3456, y: 170, r: 76}, {t: 'candelabro', x: 711, y: 858, r: 70}, {t: 'arca', x: 278, y: 1395, r: 110}, {t: 'arca', x: 2861, y: 1791, r: 90}, {t: 'gargula', x: 1547, y: 1903, r: 100}, {t: 'livros', x: 2481, y: 1211, r: 90}, {t: 'velas', x: 2970, y: 1136, r: 60}, {t: 'velas', x: 3600, y: 334, r: 56}, {t: 'velas', x: 3330, y: 1723, r: 54}, {t: 'caveirona', x: 2709, y: 1945, r: 70}, {t: 'relogio', x: 3006, y: 1625, r: 80}],
-  moveis: [{t: 'fantasminha', f: 0.2008, de: -140, ate: 50, r: 40, per: 4.7}, {t: 'aranha', f: 0.394, de: 62, ate: -50, r: 42, per: 4.1}, {t: 'fantasminha', f: 0.5011, de: 140, ate: -50, r: 40, per: 5.1}, {t: 'armadurita', f: 0.8456, de: 62, ate: -50, r: 40, per: 5.5}],
-  pocas: [{t: 'gosma', f: 0.2124, lane: -44, r: 50}, {t: 'teia', f: 0.3824, lane: 44, r: 42}, {t: 'gosma', f: 0.4894, lane: -44, r: 50}, {t: 'teia', f: 0.834, lane: 44, r: 42}],
+  moveis: [{t: 'fantasminha', f: 0.1146, de: -140, ate: 50, r: 40, per: 4.7}, {t: 'aranha', f: 0.394, de: 62, ate: -50, r: 42, per: 4.1}, {t: 'fantasminha', f: 0.5011, de: 140, ate: -50, r: 40, per: 5.1}, {t: 'armadurita', f: 0.8456, de: 62, ate: -50, r: 40, per: 5.5}],
+  pocas: [{t: 'gosma', f: 0.0821, lane: -44, r: 50}, {t: 'teia', f: 0.4522, lane: 44, r: 42}, {t: 'gosma', f: 0.4894, lane: -44, r: 50}, {t: 'teia', f: 0.834, lane: 44, r: 42}],
   rampas: [0.1449, 0.3474, 0.8968, 0.9667],
-  molas: [{f: 0.2497, lane: -48}, {f: 0.0262, lane: 48}],
-  caixas: [0.1263, 0.2846, 0.5127, 0.8177, 0.9364],
+  molas: [{f: 0.0471, lane: -48}],
+  caixas: [0.1263, 0.3824, 0.5127, 0.8177, 0.9364],
 };
 const BACKROOMS = {
   id: 'backrooms', nome: 'Backrooms', tema: 'backrooms', muro: true, w: 3800, h: 2400, half: 100, voltas: 3, sobre: [],
