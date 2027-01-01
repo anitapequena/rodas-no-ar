@@ -123,6 +123,7 @@ function buildTrack(def) {
     T.dentro = (prog, folga = 0) => { const s = mod(prog, L); return s > e.s + folga && s < f.s - folga; };
     for (const [lado, hor, k, a, b] of [['n', 1, c.y, c.x, x1], ['s', 1, y1, c.x, x1], ['o', 0, c.x, c.y, y1], ['e', 0, x1, c.y, y1]]) { const cortes = portas.filter(p => p.lado === lado).map(p => [p.m - p.l, p.m + p.l]).sort((u, v) => u[0] - v[0]); let i = a; for (const [u, v] of [...cortes, [b, b]]) { if (u - i > 30) pil.push(hor ? { t: 'muroCastelo', x: i, y: k, x2: u, y2: k, r: 20 } : { t: 'muroCastelo', x: k, y: i, x2: k, y2: u, r: 20 }); i = v; } }
   }
+  for (const q of def.arcos || []) for (const k of [-1, 1]) { const p = T.at(mod(q.f, 1) * L, k * (def.half + 44)); pil.push({ t: 'nada', x: p.x, y: p.y, r: 20 }); } // pés dos arcos
   T.solids = [...def.solidos, ...pil];
   T.ramps = [...def.rampas.map(f => ({ s: f * L, len: 120, alt: def.altura || 42 })), ...(def.lombas || []).map(f => ({ s: f * L, len: 86, alt: 23, lomba: true }))];
   // tapetes: troços que empurram o carro para a frente (v > 0) ou para trás; lane e larg dizem que parte da pista ocupam
