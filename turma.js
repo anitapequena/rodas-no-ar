@@ -13,17 +13,19 @@ PERSONAGENS.push(
   { id: 'bambu', nome: 'Bambu', bicho: 'panda', lema: 'Primeiro o lanche. Depois ganho.', corpo: 'pantufa', pelo: '#ffffff', claro: '#23283f', carro: '#3fa45a', risca: '#d8ff9a', vel: .98, curva: 1, peso: 1.5 },
   { id: 'estrelinha', nome: 'Estrelinha', bicho: 'unicornio', lema: 'Deixo brilhantes por onde passo.', corpo: 'trufa', pelo: '#ffffff', claro: '#ffd0e6', carro: '#ff8fc4', risca: '#8fe3ff', vel: 1, curva: 1.07, peso: .9 },
   { id: 'paginas', nome: 'Páginas', bicho: 'livro', lema: 'Esta corrida dava um livro.', corpo: 'salpico', pelo: '#2f6fd0', claro: '#fff8e6', carro: '#c2391f', risca: '#ffcf57', vel: 1.01, curva: 1.03, peso: 1 },
-  { id: 'sustos', nome: 'Apanha-Sustos', bicho: 'cacador', lema: 'Fantasmas? Cabem todos no frasco.', corpo: 'pantufa', pelo: '#f2b98c', claro: '#8a4a2a', carro: '#1f8f86', risca: '#ffc61a', vel: 1.01, curva: 1.01, peso: 1.15 },
+  { id: 'sustos', nome: 'Apanha-Sustos', bicho: 'cacador', lema: 'Fantasmas? Cabem todos no frasco.', corpo: 'pantufa', pelo: '#ffc61a', claro: '#23262f', carro: '#1f8f86', risca: '#23262f', vel: 1.01, curva: 1.01, peso: 1.15 },
 );
 const TURMA = (() => {
   const H = Math.PI / 2, T2 = Math.PI * 2;
   // so: a cabeça não leva a bola de base; olhos: a própria cabeça trata dos olhos
   const cabecas = ({ sph, cyl, rbox, lathe, cone, torus }) => ({
-    cacador: { so: true, olhos: true, f(a, c, two) { // caçador de fantasmas: chapéu de chuva amarelo, bigode e um óculo de ver fantasmas
-      a('soft', sph(.92, 28, 20), c.pelo, [0, -.05, 0]); a('gloss', lathe([[1.3, .2], [1.34, .27], [.98, .46], [.9, .8], [.62, 1.16], [0, 1.28]], 36), c.risca, [-.08, .02, 0], [0, 0, .12]); a('gloss', sph(.62, 18, 10), c.risca, [-1.02, .02, 0], [0, 0, .75], [1, .16, 1.15]); a('soft', lathe([[.93, .42], [.97, .5], [.93, .6]], 36), '#1f8f86', [-.08, .02, 0], [0, 0, .12], 1.02);
-      a('glaze', sph(.24, 18, 14), '#ffffff', [.76, .1, -.34], [0, 0, 0], [.6, 1.1, .95]); a('gloss', sph(.14, 14, 10), '#15151f', [.89, .1, -.33], [0, 0, 0], [.5, 1.1, .9]); a('glow', sph(.045, 8, 6), '#ffffff', [.96, .17, -.29]);
-      a('metal', cyl(.34, .3, .36, 24), '#c98a3a', [.9, .1, .36], [0, 0, H]); a('glow', cyl(.25, .25, .38, 24), '#7dffb0', [.92, .1, .36], [0, 0, H]); a('metal', torus(.3, .05), '#ffcf57', [1.09, .1, .36], [0, H, 0]); a('rubber', torus(.94, .05), '#5a3320', [0, .1, 0], [H, 0, 0]);
-      a('soft', sph(.2), '#e89a72', [.96, -.14, 0], [0, 0, 0], [.9, .8, .9]); two(e => { a('soft', sph(.3, 16, 12), c.claro, [.84, -.4, e * .26], [e * .35, 0, 0], [.5, .48, 1.05]); a('soft', cone(.13, .3, 12), c.claro, [.78, -.38, e * .62], [e * 1.1, 0, 0]); }); a('gloss', lathe([[.72, -1.15], [.95, -.95], [.8, -.72], [.62, -.74]], 30), c.risca);
+    cacador: { so: true, olhos: true, f(a, c, two) { // fato de proteção amarelo com capuz e máscara de gás preta
+      const P = '#1c1e26';
+      a('soft', sph(1.06, 32, 22), c.pelo, [-.1, .1, 0], [0, 0, 0], [1, 1.04, 1.02]); a('soft', lathe([[.72, -.55], [1.02, -.72], [1.1, -1.02], [.98, -1.2], [.6, -1.16]], 36), c.pelo, [-.06, 0, 0]);
+      a('rubber', torus(.74, .1), c.pelo, [.58, .1, 0], [0, H, 0], [1, 1.08, 1]); a('rubber', sph(.74, 28, 20), P, [.5, .08, 0], [0, 0, 0], [.72, 1.02, .96]);
+      two(e => { a('rubber', torus(.27, .065), '#3a3e4b', [.97, .28, e * .33], [0, H - e * .3, 0]); a('gloss', sph(.26, 20, 14), '#2c4a55', [.94, .28, e * .33], [0, -e * .3, 0], [.4, 1, 1]); a('glow', sph(.055, 10, 8), '#ffffff', [1.06, .38, e * .33 + .07]);
+        a('rubber', cyl(.2, .24, .34, 20), P, [.88, -.36, e * .52], [e * 1.05, 0, -.5]); a('metal', cyl(.25, .25, .13, 24), '#555b6b', [.96, -.44, e * .7], [e * 1.05, 0, -.5]); });
+      a('rubber', cyl(.24, .3, .3, 24), P, [1.05, -.22, 0], [0, 0, -H]); a('metal', cyl(.25, .25, .07, 24), '#555b6b', [1.22, -.22, 0], [0, 0, -H]); for (const z of [-.1, 0, .1]) a('rubber', rbox(.03, .26, .035, .01), P, [1.265, -.22, z]);
     } },
     livro: { so: true, olhos: true, f(a, c, two) { // um livro em pé, com a capa virada para a frente
       a('soft', rbox(.72, 2.1, 1.7, .05), c.claro, [0, .3, .03]); two(e => a('soft', rbox(.13, 2.35, 1.9, .05), c.pelo, [e * .42, .3, 0])); a('soft', rbox(.95, 2.35, .16, .07), c.pelo, [0, .3, -.93]); for (const y of [-.5, 1.1]) a('soft', rbox(.98, .12, .18, .03), c.risca, [0, y, -.94]);
