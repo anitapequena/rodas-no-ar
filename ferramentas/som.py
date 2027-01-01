@@ -311,3 +311,109 @@ AC['B7']=(11,[1,4,10]) if False else (11,[0,4,10])
 for kind,bpm,P2 in(('susto',148,{0:6,1:58,2:8,3:78,4:48,5:32,6:45,9:0}),('orbita',144,{0:81,1:80,2:98,4:89,5:38,6:88,9:0})):
     ev,L=nova2(kind); x=render(kind,[(t+k*L,c,n,d,v) for k in(0,1) for t,c,n,d,v in ev]+[(t+2*L,c,n,d,v) for t,c,n,d,v in ev if t<4],bpm,P2,{0:96,1:84,2:80,3:88,4:70,5:114,6:84,9:108},{0:54,1:80,2:90,3:70,4:50,6:36},.45)
     sec=60/bpm; save(kind,x[int((L*sec-.25)*SR):int((2*L*sec+.25)*SR)],br='128k',af='highpass=f=35,acompressor=threshold=0.18:ratio=2.6:attack=12:release=160:makeup=2,equalizer=f=3200:t=q:w=1:g=1,alimiter=limit=0.9'+(',volume=-3dB' if kind=='orbita' else ''),mono=False); print(kind,'LOOP',L*sec)
+
+# ---- "assombro" (órgão, coro e um teremim a uivar), "valsa" (caixa de música) e "recreio" (flauta e xilofone) ----
+AC.update({'Fm':(5,[0,3,7]),'Cm':(0,[0,3,7]),'Ab':(8,[0,4,7]),'G7b':(7,[1,4,10]),'Db':(1,[0,4,7]),'Gm':(7,[0,3,7]),'Ddim':(2,[0,3,6]),'E7':(4,[0,4,10]),'D':(2,[0,4,7]),'Em':(4,[0,3,7])})
+def frase2(s,tot):
+    t=0;o=[]
+    for w in s.split():
+        n,d=w.split(':'); d=float(d)
+        if n!='r': o.append((t,12*(int(n[-1])+1)+NT[n[0]]+(1 if '#' in n else -1 if 'b' in n else 0),d))
+        t+=d
+    assert abs(t-tot)<1e-6,(s[:20],t)
+    return o
+def teremim(notas,bpm,dur,vol=.2,vib=5.6,prof=.35):
+    # onda quase pura que escorrega de nota em nota e treme, como um fantasma a cantar
+    n=int(dur*SR); alvo=np.zeros(n); amp=np.zeros(n); sec=60/bpm
+    for t,p,d in notas:
+        a,b=int(t*sec*SR),min(n,int((t+d)*sec*SR)); alvo[a:b]=p; amp[a:b]=1
+    ult=notas[0][1]; 
+    for i in range(0,n,256):
+        k=alvo[i]; ult=k if k else ult; alvo[i:i+256]=ult
+    k=np.exp(-1/(SR*.07)); from scipy.signal import lfilter
+    m=lfilter([1-k],[1,-k],alvo-alvo[0])+alvo[0]; ka=np.exp(-1/(SR*.09)); am=lfilter([1-ka],[1,-ka],amp)
+    t=np.arange(n)/SR; m=m+prof*np.sin(2*np.pi*vib*t)*np.clip(am*1.3-.3,0,1); f=440*2**((m-69)/12); ph=2*np.pi*np.cumsum(f)/SR
+    x=(np.sin(ph)+.22*np.sin(2*ph)+.07*np.sin(3*ph))*am*vol; r=x.copy()
+    for a,g in((.11,.35),(.19,.28),(.31,.22),(.47,.15),(.66,.1)): q=int(a*SR); r[q:]+=x[:-q]*g
+    return np.stack([r*.95+np.roll(r,400)*.1,r*.9],1)
+def vento(dur,laco,sem=3):
+    from scipy.signal import butter,sosfilt
+    G=np.random.default_rng(sem); n=int(laco*SR); z=G.standard_normal(n*2); o=np.zeros(n*2); t=np.arange(n*2)/SR
+    for f0,am,w in((380,1,2),(620,.7,3),(900,.4,5)):
+        y=sosfilt(butter(2,[f0*.85,f0*1.18],'band',fs=SR,output='sos'),z); o+=y*am*(.5+.5*np.sin(2*np.pi*w*t/laco+f0))**2
+    o=o[n:n*2]; c=int(SR*.5); u=np.linspace(0,1,c); o[:c]=o[:c]*u+0; o[-c:]*=u[::-1]
+    o=np.tile(o,int(dur/laco)+2)[:int(dur*SR)]; return np.stack([o,np.roll(o,900)],1)
+A1=frase2('C5:1 Eb5:1 G5:2 F#5:1 G5:1 Ab5:2 G5:3 r:1 F5:1 Ab5:1 C6:2 B5:1 C6:1 D6:2 B5:3 r:1 Eb6:2 D6:1 C6:1 G5:3 r:1',32)
+A2=frase2('Ab5:3 G5:1 F5:2 Eb5:2 D5:1 F5:1 Ab5:2 G5:4 Db6:3 C6:1 Ab5:2 F5:2 G5:1 Ab5:1 B5:1 D6:1 G6:3 r:1',32)
+W1=frase2('G5:1 C6:1 Eb6:1 D6:2 C6:1 B5:1 D6:1 F6:1 Eb6:3 Ab6:1 G6:1 F6:1 Eb6:2 D6:1 C6:1 B5:1 Ab5:1 G5:3 G5:1 C6:1 Eb6:1 D6:1 Eb6:1 F#6:1 G6:2 Eb6:1 C6:3 F6:1 Eb6:1 D6:1 G5:1 Ab5:1 B5:1 C6:3 r:3',48)
+W2=frase2('Ab5:1 C6:1 F6:1 Eb6:2 C6:1 G5:1 C6:1 Eb6:1 D6:3 Ab5:1 B5:1 D6:1 F6:2 D6:1 Eb6:1 D6:1 C6:1 G5:3 F6:1 G6:1 Ab6:1 G6:2 Eb6:1 D6:1 F6:1 Ab6:1 G6:3 F#6:1 G6:1 F#6:1 D6:1 B5:1 Ab5:1 G5:3 r:3',48)
+E1=frase('G5:.5 G5:.5 A5:.5 B5:.5 D6:1 B5:1 C6:.5 B5:.5 A5:.5 G5:.5 A5:1 D5:1 G5:.5 B5:.5 D6:.5 G6:.5 E6:1 D6:1 C6:.5 A5:.5 B5:.5 C6:.5 D6:2 E6:.5 E6:.5 D6:.5 C6:.5 B5:1 G5:1 A5:.5 B5:.5 C6:.5 A5:.5 B5:1 D5:1 E5:.5 G5:.5 A5:.5 C6:.5 B5:.5 A5:.5 F#5:1 G5:1 D6:.5 D6:.5 G5:1 r:1')
+E2=frase('E6:1 B5:.5 C6:.5 D6:1 B5:1 C6:1 G5:.5 A5:.5 B5:2 A5:.5 A5:.5 B5:.5 C6:.5 D6:1 F#5:1 G5:.5 A5:.5 B5:.5 C6:.5 B5:2 E6:1 G6:.5 E6:.5 D6:1 B5:1 C6:.5 C6:.5 B5:.5 A5:.5 G5:1 E5:1 A5:.5 C6:.5 E6:.5 C6:.5 A5:.5 B5:.5 C6:.5 C#6:.5 D6:.5 D6:.5 E6:.5 F#6:.5 D6:2')
+def nova3(kind):
+    R=random.Random(21); ev=[]; add=lambda t,c,n,d,v:ev.append((t+R.uniform(-.008,.008),c,n,d*.95,v+R.randint(-5,5)))
+    if kind=='valsa':
+        KA,KB='Cm G7 G7 Cm Fm Cm Ddim G7 Cm Cm Cm Ab Fm G7 Cm Cm','Fm Cm Cm G7 Ddim G7 Cm Cm Fm Cm Ddim G7 D7 G7 G7 G7'
+        for si,(m,ks) in enumerate([(W1,KA),(W2,KB),(W1,KA),(W2,KB)]):
+            b0=si*48
+            for t,n,d in m:
+                add(b0+t,0,n,d*.95,96)
+                if si>=2: add(b0+t,1,n-12,d*.9,84)
+                if si==2: add(b0+t,2,n+12,.4,52)
+            for bar,c in enumerate(ks.split()):
+                r,iv=AC[c]; t=b0+bar*3; root=(r+8)%12+28; v=sorted(57+(r+q-9)%12 for q in iv)
+                add(t,5,root,.9,106); add(t,4,root+12,2.9,58)
+                for o in(1,2):
+                    for n in v: add(t+o,6,n,.35,80)
+                if si!=0:
+                    for n in v: add(t,3,n,2.9,58)
+                add(t,9,36,.1,84); add(t+1,9,76,.1,50); add(t+2,9,77,.1,46)
+                if bar%4==3: add(t+2,9,42,.1,70); add(t+2.5,9,42,.1,54)
+                if bar%8==0: add(t,7,root+36,2.8,66)
+        return ev,192
+    if kind=='assombro':
+        KA,KB='Cm Cm Ab G7 Fm G7b Cm G7','Fm Cm Ddim G7 Db Fm G7b G7'
+        for si,(m,ks) in enumerate([(A1,KA),(A2,KB),(A1,KA),(A2,KB)]):
+            b0=si*32
+            for t,n,d in m:
+                if si>=2: add(b0+t,0,n-12,d*.95,92); add(b0+t,2,n,d*.3,60)
+            for bar,c in enumerate(ks.split()):
+                r,iv=AC[c]; t=b0+bar*4; root=(r+8)%12+28; v=sorted(53+(r+q-5)%12 for q in iv); D=lambda o,n,x: add(t+o,9,n,.1,x)
+                for o,q in((0,0),(1,0),(1.5,7),(2,12),(3,7),(3.5,3)): add(t+o,5,root+q,.42,104 if o in(0,2) else 88)
+                for n in v: add(t,1,n,3.9,60 if si%2==0 else 74); add(t,3,n+12,3.9,64)
+                for i in range(8): add(t+i*.5,6,v[(0,1,2,1,0,2,1,2)[i]]+12,.2,74 if i%2==0 else 58)
+                D(0,36,104);D(2,36,92);D(1,37,80);D(3,37,86);D(2.5,36,64)
+                for i in range(4): D(i+.0,76 if i%2==0 else 77,58)
+                for i in range(8): D(i*.5,42,40)
+                if bar%4==0: add(t,7,root+24,3.5,84)
+                if bar==7: [D(2+i*.25,45 if i<4 else 41,70+i*5) for i in range(8)]
+        return ev,128
+    KA,KB='G D G D C G Am G','Em G D G Em C A7 D'
+    for si,(m,ks) in enumerate([(E1,KA),(E1,KA),(E2,KB),(E1,KA)]):
+        b0=si*32
+        for t,n,d in m:
+            if si!=2: add(b0+t,0,n,d*.8,100); add(b0+t,2,n+12,.25,60)
+            if si in(1,3): add(b0+t,1,n,.3,92)
+            if si==2: add(b0+t,1,n,.3,106); add(b0+t,3,n-12,d*.9,76)
+            if si==3: add(b0+t,3,n-12,d*.8,70)
+        for bar,c in enumerate(ks.split()):
+            r,iv=AC[c]; t=b0+bar*4; root=(r+8)%12+28; v=sorted(57+(r+q-9)%12 for q in iv); D=lambda o,n,x: add(t+o,9,n,.1,x)
+            for o,q in((0,0),(1,7),(2,0),(3,7)): add(t+o,5,root+(q if root+q<43 else q-12),.6,106 if o%2==0 else 92)
+            for o in(.5,1.5,2.5,3.5):
+                for n in v: add(t+o,6,n,.2,82)
+            D(0,36,104);D(2,36,98);D(1,39,92);D(3,39,96)
+            for i in range(8): D(i*.5,54 if i%2 else 42,60 if i%2 else 48)
+            for o in((.5,.75,1.5) if bar%2 else (2.5,2.75,3.5)): D(o,76,64)
+            if bar==7: D(2,38,90);D(2.5,38,96);D(3,38,100);D(3.25,38,84);D(3.5,38,108)
+            if bar==0: D(0,49,80)
+    return ev,128
+for kind,bpm,P2 in(('assombro',118,{0:19,1:16,2:14,3:52,5:32,6:45,7:14,9:0}),('valsa',150,{0:10,1:40,2:8,3:52,4:48,5:32,6:45,7:14,9:0}),('recreio',150,{0:74,1:13,2:9,3:56,5:32,6:24,9:0})):
+    ev,L=nova3(kind); x=render(kind,[(t+k*L,c,n,d,v) for k in(0,1) for t,c,n,d,v in ev]+[(t+2*L,c,n,d,v) for t,c,n,d,v in ev if t<4],bpm,P2,{0:92,1:84,2:72,3:78,4:66,5:112,6:80,7:84,9:104},{0:54,1:80,2:92,3:64,4:50,6:36,7:30},.75 if kind!='recreio' else .35)
+    sec=60/bpm; x=x.copy(); dur=len(x)/SR
+    if kind=='assombro':
+        T=[(t+k*L+b,n,d) for k in(0,1,2) for b,m in((0,A1),(32,A2),(64,A1),(96,A2)) for t,n,d in m if t+k*L+b<dur/sec-1]
+        y=teremim(T,bpm,dur,.115); z=vento(dur,L*sec)*.10; x=x*.8+y[:len(x)]+z[:len(x)]
+    if kind=='valsa':
+        T=[(t+k*L+b,n-12,d) for k in(0,1,2) for b,m in((96,W1),(144,W2)) for t,n,d in m if t+k*L+b<dur/sec-1]; T=[(0,67,.01)]+T
+        x=x*.9+teremim(T,bpm,dur,.09)[:len(x)]+vento(dur,L*sec,5)[:len(x)]*.07
+    x=np.tanh(x*1.05)/1.05 if np.abs(x).max()>1 else x
+    save(kind,x[int((L*sec-.25)*SR):int((2*L*sec+.25)*SR)],br='128k' if kind!='valsa' else '112k',af='highpass=f=35,acompressor=threshold=0.18:ratio=2.6:attack=12:release=160:makeup=2,equalizer=f=3200:t=q:w=1:g=1,alimiter=limit=0.9'+(',volume=-2.2dB' if kind=='assombro' else ''),mono=False); print(kind,'LOOP',L*sec)

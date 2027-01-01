@@ -150,6 +150,7 @@ function think(c, dt) {
     const dx = o.x - c.x, dy = o.y - c.y, f = dx * cs + dy * sn, l = -dx * sn + dy * cs;
     if (f > 0 && f < 230 && Math.abs(l) < o.r + 30) { const here = T.project(o.x, o.y, c.prog, 40, 320).lane; lane = here > 0 ? here - o.r - 42 : here + o.r + 42; }
   }
+  for (const t of T.tapetes) { const d = (((t.s - c.prog) % T.L) + T.L) % T.L; if (Math.abs(t.lane) > 5 && (d < 260 || d > T.L - t.len)) lane = t.v > 0 ? t.lane : -t.lane; }
   const tgt = route(c, look, clamp(lane, -62, 62), false), d = angDiff(Math.atan2(tgt.y - c.y, tgt.x - c.x), c.a);
   const ref = race.cars.find(o => o.me) || rank()[1], n = nivel();
   c.pace = c.end ? .8 : c.me ? 1 : c.skill + n.rival + clamp((ref.prog - c.prog) / 3200, n.alcance, .1);
@@ -205,6 +206,7 @@ function stepCar(c, dt) {
   const s = surface(c);
   c.steer += (cmd.steer - c.steer) * Math.min(1, dt * (fly ? 20 : 12));
   let sp = s.sp, grip = s.grip;
+  if (s.road) grip *= T.def.grip || 1; // chão molhado ou areia: os carros deslizam mais
   if (c.rocket > 0) { sp = 1; grip = 16; }
   if (c.boost > 0 || c.big > 0 || c.magnet > 0 || c.fizz > 0) sp = Math.max(sp, .88);
   if (c.ghost > 0) sp = Math.max(sp, 1);
@@ -221,6 +223,10 @@ function stepCar(c, dt) {
     if (!c.air) for (const q of T.springs) if (Math.hypot(q.x - c.x, q.y - c.y) < q.r + 8 && go > 60) { c.air = true; c.vh = 270; c.glide = 1.3; if (c.me) Sound.fx('salto'); burst(c.x, c.y, '#fff', 8); }
   }
   c.onR = onR && !c.air;
+  // tapetes rolantes, setas de turbo e correntes de água
+  const tp = c.cut === null && !c.air && s.dist < T.half && T.tapetes.length ? T.tapete(sm, s.lane) : null, subida = base > 0 && !c.air ? (T.elev(sm + 20) - T.elev(sm - 20)) / 40 : 0;
+  if (tp) { const p = T.at(sm); c.x += p.tx * tp.v * .55 * dt; c.y += p.ty * tp.v * .55 * dt; if (tp.v > 0) { sp *= 1 + tp.v / 520; if (c.me && !c.tap) Sound.fx('salto', .5); if (tp.pele === 'turbo' && !(race.tick % 3)) race.parts.push({ up: c.h + 5, x: c.x - p.tx * 30, y: c.y - p.ty * 30, vx: -p.tx * 90, vy: -p.ty * 90, r: 5, col: '#ffe14d', t: .3 }); } else sp *= 1 + tp.v / 900; } c.tap = !!tp && tp.v > 0;
+  if (c.rocket <= 0) sp *= 1 - clamp(subida, -.5, .5) * .42; // custa a subir, embala a descer
   if (c.air) { c.vh -= 640 * (T.def.grav || 1) * dt; c.h += c.vh * dt; c.pitch = clamp(c.vh / 420, -.3, .45); if (c.h <= floor) land(); }
   if (c.air) { sp = Math.max(sp, 1); c.slip = 0; }
   if (c.rain > 0) grip = Math.min(grip, 3.5);
@@ -391,7 +397,8 @@ function show(id) {
 }
 function toMenu() { paused = false; Sound.music('menu'); Sound.rate(1); $('aviso').textContent = ''; sayT = 0; race = null; Sound.engine(0, 0, false, false); show('titulo'); }
 // As músicas rodam: cada pista que começa leva a seguinte. Recomeçar a mesma pista não muda.
-const MUSICAS = ['corrida', 'feira', 'quarto', 'voo', 'ondas', 'susto', 'orbita'], propria = () => circ.musica && taca && taca.i % 2 === 0 ? circ.musica : MUSICAS[save.faixa];
+// um circuito pode trazer as suas músicas, uma por pista; onde não há, toca a seguinte da lista
+const MUSICAS = ['corrida', 'feira', 'quarto', 'voo', 'ondas', 'orbita', 'recreio'], propria = (i = taca ? taca.i : 0) => circ.musicas && circ.musicas[i % circ.musicas.length] || MUSICAS[save.faixa];
 function startTrack() { save.faixa = (save.faixa + 1) % MUSICAS.length; store(); Sound.music(propria()); start(); }
 function startCup() {
   const me = PERSONAGENS.find(p => p.id === save.quem) || PERSONAGENS[0];
@@ -465,7 +472,7 @@ function cups(meio) {
     li.append(f, el('span', '', q.nome), el('small', '', { feita: taca && taca.lugares[n] ? taca.lugares[n] + 'º lugar' : '', agora: 'Agora', depois: 'A seguir', breve: 'Em breve' }[st])); if (st === 'agora') li.setAttribute('aria-current', 'step'); ol.append(li);
   });
   $('btTacasVoltar').textContent = meio ? 'Sair' : 'Voltar'; $('btCorrer').onclick = () => { Sound.init(); Sound.fx('clique'); meio ? startTrack() : startCup(); };
-  Sound.need(MUSICAS[(save.faixa + 1) % MUSICAS.length]); if (circ.musica) Sound.need(circ.musica);
+  Sound.need(MUSICAS[(save.faixa + 1) % MUSICAS.length]); if (circ.musicas) Sound.need(propria(taca ? taca.i : 0));
   $('tacas').dataset.meio = meio ? 1 : ''; show('tacas'); $('tacas').scrollTop = 0; const a = ol.querySelector('.agora'); ol.scrollLeft = a.offsetLeft - ol.offsetLeft - 30;
 }
 

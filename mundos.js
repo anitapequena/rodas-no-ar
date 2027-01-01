@@ -116,6 +116,6 @@ const ANEIS = {
   caixas: [0.102, 0.2893, 0.5195, 0.7711, 0.9215],
 };
 CIRCUITOS.push(
-  { id: 'halloween', musica: 'susto', nome: 'Halloween', pistas: comPistas([CEMITERIO, CASTELO, BACKROOMS, ABOBORAL, LABORATORIO]) },
-  { id: 'espaco', musica: 'orbita', nome: 'Espaço', pistas: comPistas([LUA, MARTE, ASTEROIDES, ESTACAO, ANEIS]) },
+  { id: 'halloween', musicas: ['assombro', 'valsa', 'susto'], nome: 'Halloween', pistas: comPistas([CEMITERIO, CASTELO, BACKROOMS, ABOBORAL, LABORATORIO]) },
+  { id: 'espaco', musicas: ['orbita', ''], nome: 'Espaço', pistas: comPistas([LUA, MARTE, ASTEROIDES, ESTACAO, ANEIS]) },
 );

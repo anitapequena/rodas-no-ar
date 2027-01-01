@@ -12,11 +12,19 @@ PERSONAGENS.push(
   { id: 'zuum', nome: 'Zuum', bicho: 'foguetao', lema: 'Três, dois, um… já fui!', corpo: 'gelado', pelo: '#e9eef6', claro: '#8fd6f2', carro: '#e9eef6', risca: '#e8301c', vel: 1.04, curva: .96, peso: 1 },
   { id: 'bambu', nome: 'Bambu', bicho: 'panda', lema: 'Primeiro o lanche. Depois ganho.', corpo: 'pantufa', pelo: '#ffffff', claro: '#23283f', carro: '#3fa45a', risca: '#d8ff9a', vel: .98, curva: 1, peso: 1.5 },
   { id: 'estrelinha', nome: 'Estrelinha', bicho: 'unicornio', lema: 'Deixo brilhantes por onde passo.', corpo: 'trufa', pelo: '#ffffff', claro: '#ffd0e6', carro: '#ff8fc4', risca: '#8fe3ff', vel: 1, curva: 1.07, peso: .9 },
+  { id: 'paginas', nome: 'Páginas', bicho: 'livro', lema: 'Esta corrida dava um livro.', corpo: 'salpico', pelo: '#2f6fd0', claro: '#fff8e6', carro: '#c2391f', risca: '#ffcf57', vel: 1.01, curva: 1.03, peso: 1 },
 );
 const TURMA = (() => {
   const H = Math.PI / 2, T2 = Math.PI * 2;
   // so: a cabeça não leva a bola de base; olhos: a própria cabeça trata dos olhos
   const cabecas = ({ sph, cyl, rbox, lathe, cone, torus }) => ({
+    livro: { so: true, olhos: true, f(a, c, two) { // um livro em pé, com a capa virada para a frente
+      a('soft', rbox(.72, 2.1, 1.7, .05), c.claro, [0, .3, .03]); two(e => a('soft', rbox(.13, 2.35, 1.9, .05), c.pelo, [e * .42, .3, 0])); a('soft', rbox(.95, 2.35, .16, .07), c.pelo, [0, .3, -.93]); for (const y of [-.5, 1.1]) a('soft', rbox(.98, .12, .18, .03), c.risca, [0, y, -.94]);
+      for (let i = 0; i < 5; i++) a('soft', rbox(.68, 2.12, .012, .004), '#d9cba8', [-.24 + i * .12 - (i - 2) * .12, .3, .885 + (i % 2) * .004], [0, 0, 0], [.02, 1, 1]);
+      for (const y of [-.78, 1.38]) a('soft', rbox(.03, .07, 1.55, .01), c.risca, [.5, y, 0]); for (const z of [-.76, .76]) a('soft', rbox(.03, 2.16, .07, .01), c.risca, [.5, .3, z]);
+      two(e => { a('glaze', sph(.27, 18, 14), '#ffffff', [.52, .55, e * .34], [0, 0, 0], [.6, 1.1, .95]); a('gloss', sph(.17, 14, 10), '#15151f', [.66, .55, e * .33], [0, 0, 0], [.5, 1.1, .9]); a('glow', sph(.055, 8, 6), '#ffffff', [.75, .63, e * .29]); a('metal', torus(.33, .045), c.risca, [.66, .55, e * .36], [0, H, 0]); a('soft', sph(.12), '#ff9f8a', [.5, .12, e * .55], [0, 0, 0], [.4, .7, 1]); });
+      a('metal', cyl(.035, .035, .12, 6), c.risca, [.68, .58, 0], [H, 0, 0]); a('rubber', torus(.22, .05, Math.PI), '#15151f', [.51, .08, 0], [Math.PI, H, 0]); a('soft', rbox(.04, .9, .26, .01), '#e8301c', [.05, 1.65, .45], [0, 0, -.35]);
+    } },
     abobora: { so: true, olhos: true, f(a, c, two) {
       for (let i = 0; i < 10; i++) { const q = i * T2 / 10; a('gloss', sph(1, 20, 14), i % 2 ? c.pelo : '#f27a10', [Math.cos(q) * .46, -.05, Math.sin(q) * .46], [0, -q, 0], [.66, .9, .44]); }
       a('soft', cyl(.13, .22, .5, 10), '#4f7a2c', [0, 1, 0], [0, 0, .3]); a('soft', sph(1, 12, 8), '#5fa03c', [-.35, .9, .25], [0, .6, .2], [.36, .05, .2]);
@@ -49,6 +57,7 @@ const TURMA = (() => {
   });
   // enfeites do carro de cada um, na escala do carro
   const extras = ({ k, sph, cyl, rbox, lathe, cone, torus }) => ({
+    paginas() { for (const e of [-1, 1]) { k.add('soft', cyl(.028, .028, .4, 6), '#ffcf3a', [-.45, .5, e * .1], [0, 0, .3]); k.add('soft', cone(.028, .07, 6), '#f0cf98', [-.52, .72, e * .1], [0, 0, .3]); k.add('soft', cyl(.03, .03, .05, 6), '#ff7fa0', [-.385, .29, e * .1], [0, 0, .3]); } k.add('soft', rbox(.18, .05, .22, .01), '#2f8f5a', [-.42, .44, 0], [0, .2, 0]); },
     lanterna() { k.add('soft', cyl(.02, .03, .14, 8), '#4f7a2c', [.34, .47, 0], [0, 0, .3]); for (const e of [-1, 1]) { k.add('gloss', sph(.13, 16, 12), '#ff8a1f', [-.48, .46, e * .14], [0, 0, 0], [1, .85, 1]); k.add('soft', cyl(.015, .02, .08, 6), '#4f7a2c', [-.48, .58, e * .14]); } },
     ossinhos() { for (const e of [-1, 1]) { k.add('soft', cyl(.022, .022, .62, 8), '#f7f3e6', [.1, .34, e * .24], [0, 0, H]); for (const x of [-.22, .42]) for (const d of [-.022, .022]) k.add('soft', sph(.036, 10, 8), '#f7f3e6', [x, .34 + d, e * .24]); } },
     puf() { k.add('soft', cyl(.13, .13, .2, 24), '#ffffff', [-.44, .46, 0], [H, 0, 0]); k.add('soft', cyl(.045, .045, .205, 14), '#c99a63', [-.44, .46, 0], [H, 0, 0]); k.add('soft', rbox(.02, .22, .18, .008), '#ffffff', [-.57, .36, 0], [0, 0, -.12]); },
