@@ -59,6 +59,10 @@ const PARTIDA = {
   berlindes: ['bateu nos teus berlindes!', 'berlindes'], buzina: ['levou com a tua buzina!', 'a buzina'], gigante: ['levou um encontrão teu!', 'um encontrão'],
 };
 let feitoT = 0;
+function recado(txt, clarao) { // frase no ecrã, com um clarão se for preciso
+  const e = $('feito'); e.textContent = txt; e.className = ''; e.hidden = false; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; feitoT = 2.6; Sound.fx('volta', .6);
+  if (clarao) { const c = document.createElement('div'); c.style.cssText = 'position:fixed;inset:0;background:#fff;pointer-events:none;z-index:5'; document.body.append(c); c.animate([{ opacity: .5 }, { opacity: 0 }], { duration: 450, easing: 'ease-out' }).onfinish = () => c.remove(); }
+}
 function conta(vitima, autor, k) {
   if (!autor || (!vitima.me && !autor.me)) return; const p = PARTIDA[k], e = $('feito'), mau = vitima.me;
   e.textContent = vitima === autor ? p[2] : mau ? autor.nome + ' apanhou-te com ' + p[1] + '!' : vitima.nome + ' ' + p[0]; e.className = mau ? 'mau' : ''; e.hidden = false; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; feitoT = 2.6; if (!mau) Sound.fx('volta', .6);

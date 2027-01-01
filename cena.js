@@ -377,7 +377,7 @@ const View = (() => {
     T = track; if (world) { scene.remove(world.root); world.root.traverse(o => o.geometry && o.geometry.dispose()); }
     const d = T.def, root = new THREE.Group(), R = rnd(77), w = d.w * U, h = d.h * U; world = { root, anima: [], movers: [], ants: [], boxes: [], cars: new Map() }; scene.add(root);
     const th = TEMAS[d.tema], toys = d.tema === 'quarto'; if (toys) roomFloor(root, d, w, h); else if (d.tema === 'banho') bathFloor(root, w, h); else if (!th.chao && !th.flutua) tableTop(root, w, h, th);
-    PECAS.cenario(th, { root, T, w, h, U, tex, instances, sph, cyl, rbox: (x, y, z, r = .05) => new THREE.RoundedBoxGeometry(x, y, z, 1, r), cone, torus, cutPos, world }); luz(th.luz);
+    PECAS.cenario(th, { root, T, w, h, U, tex, instances, sph, cyl, rbox: (x, y, z, r = .05) => new THREE.RoundedBoxGeometry(x, y, z, 1, r), cone, torus, cutPos, world, luz }); luz(th.luz);
     if (th.janela) { const win = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshBasicMaterial({ map: tex.window, color: '#ffcf8a', transparent: true, opacity: th.janela, blending: THREE.AdditiveBlending, depthWrite: false })); win.rotation.x = -Math.PI / 2; for (const [x, z] of [[17, 14], [46, 25]]) { const q = win.clone(); q.position.set(x, .012, z); root.add(q); } }
     // passadeira e cordão
     const road = tex[th.road].clone(), rw = tex.weave.clone(), H2 = T.half, rep = Math.round(T.L / (T.half * 2)), N = T.N; rw.repeat.set(6, 6); road.needsUpdate = rw.needsUpdate = true;
