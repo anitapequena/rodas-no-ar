@@ -4,7 +4,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + 
 const angDiff = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
 const PONTOS = [10, 6, 3, 1], BASE = 375, RAIO = 21;
 const KEY = 'rodas-no-ar';
-const save = Object.assign({ nome: '', quem: 'faisca', visao: 'cima', nivel: 'normal', trocar: false, circ: 'casa', musica: true, efeitos: true, rec: {}, taca: {}, faixa: -1 }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
+const save = Object.assign({ nome: '', quem: 'faisca', visao: 'tras', nivel: 'normal', trocar: false, circ: 'casa', musica: true, efeitos: true, rec: {}, taca: {}, faixa: -1 }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
 if (!['facil', 'normal', 'avancado'].includes(save.nivel)) save.nivel = 'normal';
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch {} };
 Sound.on.music = save.musica; Sound.on.fx = save.efeitos;
@@ -15,6 +15,8 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const canvas = $('jogo'), box = { W: 0, H: 0 };
 // há pistas feitas para se ver por dentro: começam sempre de trás, e a escolha feita na pausa vale só para elas
 let vistaDentro = 'tras';
+// a vista de trás passou a ser a de origem: muda-se uma vez a quem já jogava, e depois manda a escolha de cada um
+if (!save.vista2) { save.vista2 = true; save.visao = 'tras'; }
 const atras = () => (T && T.def.paredes ? vistaDentro : save.visao) === 'tras';
 // Dificuldade: quanto o jogo ajuda a conduzir, quão vivo é o volante e quão depressa andam os outros.
 const NIVEIS = {
@@ -23,13 +25,15 @@ const NIVEIS = {
   avancado: { nome: 'Avançado', nota: 'Sem ajuda, volante mais sensível e adversários rápidos.', ajuda: 0, vira: 3.3, fora: .62, rival: .035, alcance: -.14, azar: 1 },
 };
 const nivel = () => NIVEIS[save.nivel], recId = d => d.id + '-2-' + save.nivel, tacaId = c => c.id + '-2-' + save.nivel;
+let treino = null; // { i, solto }: a repetir a pista i; solto quando não há circuito a meio
+const pistaAtual = () => treino ? treino.i : taca ? taca.i : 0, jaFeita = d => Object.keys(save.rec).some(k => k.startsWith(d.id + '-'));
 function loadTrack(def) { if (T && T.def === def) return; T = buildTrack(def); View.load(T); }
 
 /* ---------- corrida ---------- */
 function newRace(demo) {
   const me = PERSONAGENS.find(p => p.id === save.quem) || PERSONAGENS[0];
   // os adversários são os mesmos do princípio ao fim do circuito
-  const others = !demo && taca ? taca.rivais : PERSONAGENS.filter(p => p !== me).sort(() => Math.random() - .5).slice(0, 3);
+  const others = !demo && taca && !(treino && treino.solto) ? taca.rivais : PERSONAGENS.filter(p => p !== me).sort(() => Math.random() - .5).slice(0, 3);
   const grid = demo ? [me, ...others] : [...others, me];
   race = {
     demo, t: 0, count: demo ? 0 : 3.6, beep: 4, done: 0, endT: 0, parts: [], skids: [], peas: [], oils: [],
@@ -405,11 +409,14 @@ function show(id) {
   $('hud').hidden = id !== 'corrida' && id !== 'pausa'; $('comandos').hidden = id !== 'corrida';
   document.body.classList.toggle('a-correr', id === 'corrida');
 }
-function toMenu() { paused = false; Sound.music('menu'); Sound.rate(1); $('aviso').textContent = ''; sayT = 0; race = null; Sound.engine(0, 0, false, false); show('titulo'); }
+function toMenu() { treino = null; paused = false; Sound.music('menu'); Sound.rate(1); $('aviso').textContent = ''; sayT = 0; race = null; Sound.engine(0, 0, false, false); show('titulo'); }
 // As músicas rodam: cada pista que começa leva a seguinte. Recomeçar a mesma pista não muda.
 // um circuito pode trazer as suas músicas, uma por pista; onde não há, toca a seguinte da lista
-const MUSICAS = ['corrida', 'feira', 'quarto', 'voo', 'ondas', 'orbita', 'recreio'], propria = (i = taca ? taca.i : 0) => circ.musicas && circ.musicas[i % circ.musicas.length] || MUSICAS[save.faixa];
-function startTrack() { save.faixa = (save.faixa + 1) % MUSICAS.length; store(); Sound.music(propria()); start(); }
+const MUSICAS = ['corrida', 'feira', 'quarto', 'voo', 'ondas', 'orbita', 'recreio'], propria = (i = pistaAtual()) => circ.musicas && circ.musicas[i % circ.musicas.length] || MUSICAS[save.faixa];
+// Repetir uma pista já feita: corre-se na mesma, mas os pontos do circuito ficam como estavam.
+function repetir(i, meio) { treino = { i, solto: !meio }; start(); }
+function voltarAoCircuito() { const solto = treino.solto; treino = null; paused = false; releaseAll(); Sound.rate(1); Sound.engine(0, 0, false, false); Sound.music('menu'); $('aviso').textContent = ''; sayT = 0; race = null; cups(!solto); }
+function startTrack() { treino = null; save.faixa = (save.faixa + 1) % MUSICAS.length; store(); Sound.music(propria()); start(); }
 function startCup() {
   const me = PERSONAGENS.find(p => p.id === save.quem) || PERSONAGENS[0];
   taca = { i: 0, pontos: {}, lugares: [], rivais: PERSONAGENS.filter(p => p !== me).sort(() => Math.random() - .5).slice(0, 3) };
@@ -419,7 +426,7 @@ function next() { const l = prontas(circ); if (taca.i + 1 < l.length) { taca.i++
 const breathe = () => new Promise(ok => { const t = setTimeout(ok, 120); requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); ok(); }, 0)); });
 let loading = false;
 async function start() {
-  const def = prontas(circ)[taca.i], p = circ.pistas.find(q => q.def === def); if (loading) return;
+  const def = prontas(circ)[pistaAtual()], p = circ.pistas.find(q => q.def === def); if (loading) return;
   if (!T || T.def !== def) { // a pista só se monta quando é escolhida
     loading = true; releaseAll(); const e = $('montar'); $('montarImg').src = 'img/' + p.img + '.jpg'; $('montarNome').textContent = p.nome; e.hidden = false; const bar = v => { $('montarBarra').firstChild.style.transform = 'scaleX(' + v + ')'; };
     try { bar(.15); await breathe(); View.icons(); bar(.35); await breathe(); loadTrack(def); bar(.8); await breathe(); newRace(false); resize(); View.draw(race, 0, atras() ? 'tras' : 'corrida', race.cars.find(c => c.me), 0); bar(1); await breathe(); }
@@ -427,7 +434,7 @@ async function start() {
     e.hidden = true; loading = false;
   }
   paused = false; releaseAll(); $('aviso').textContent = ''; Sound.rate(1); Sound.music(propria()); shown = undefined; $('dicas').hidden = false; newRace(false); $('dica1').textContent = atras() ? 'Vira para os lados' : 'Aponta para onde queres ir'; show('corrida'); acc = 0; last = performance.now(); }
-function pause() { if (screen !== 'corrida') return; if (race.done) return; paused = true; releaseAll(); $('btVista').textContent = atras() ? 'Ver de cima' : 'Ver de trás do carro'; show('pausa'); }
+function pause() { if (screen !== 'corrida') return; if (race.done) return; paused = true; releaseAll(); $('btVista').textContent = atras() ? 'Ver de cima' : 'Ver de trás do carro'; $('btSair').textContent = treino ? 'Voltar ao circuito' : 'Sair da corrida'; show('pausa'); }
 function resume() { paused = false; show('corrida'); last = performance.now(); acc = 0; }
 function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; }
 const faceCanvas = (ch, px) => View.face(ch, px);
@@ -437,6 +444,12 @@ function results() {
   order.splice(order.findIndex(c => c.me), 1); order.splice(pos, 0, race.cars.find(c => c.me));
   $('resTitulo').textContent = ['Primeiro lugar!', 'Segundo lugar!', 'Terceiro lugar!', 'Quarto lugar'][pos];
   $('resTempo').textContent = 'Tempo ' + fmt(race.time) + (race.record ? ', o teu novo recorde' : '. Recorde ' + fmt(save.rec[recId(T.def)]));
+  $('btMenu').textContent = treino ? 'Repetir outra vez' : 'Menu';
+  if (treino) {
+    $('btOutra').textContent = 'Voltar ao circuito'; $('resNota').textContent = 'Estás a repetir a pista, por isso os pontos do circuito não mudam.'; const ol = $('resLista'); ol.textContent = '';
+    order.forEach((c, i) => { const li = el('li', c.me ? 'eu' : ''); li.append(el('b', '', (i + 1) + 'º'), faceCanvas(c.ch, 40), el('span', '', c.nome)); ol.append(li); });
+    Sound.rate(1); Sound.music('menu'); show('resultado'); return;
+  }
   const l = prontas(circ), many = l.length > 1;
   order.forEach((c, i) => { taca.pontos[c.ch.id] = (taca.pontos[c.ch.id] || 0) + PONTOS[i]; });
   taca.lugares[taca.i] = pos + 1; const mine = taca.pontos[save.quem]; if (taca.i === l.length - 1) { save.taca[tacaId(circ)] = Math.max(save.taca[tacaId(circ)] || 0, mine); store(); }
@@ -479,11 +492,12 @@ function cups(meio) {
   ol.textContent = '';
   circ.pistas.forEach((q, n) => {
     const st = n < i ? 'feita' : n === i ? 'agora' : q.def ? 'depois' : 'breve', li = el('li', st), im = el('img'); im.src = 'img/' + q.img + '.jpg'; im.alt = ''; const f = el('div'); f.append(im, el('b', '', String(n + 1)));
-    li.append(f, el('span', '', q.nome), el('small', '', { feita: taca && taca.lugares[n] ? taca.lugares[n] + 'º lugar' : '', agora: 'Agora', depois: 'A seguir', breve: 'Em breve' }[st])); if (st === 'agora') li.setAttribute('aria-current', 'step'); ol.append(li);
+    const pode = meio ? st === 'feita' : q.def && jaFeita(q.def), alvo = pode ? el('button', 'repetir') : li; if (pode) { alvo.type = 'button'; alvo.setAttribute('aria-label', 'Repetir ' + q.nome); alvo.onclick = () => { Sound.init(); Sound.fx('clique'); repetir(n, meio); }; li.append(alvo); li.classList.add('feita'); }
+    alvo.append(f, el('span', '', q.nome), el('small', '', { feita: taca && taca.lugares[n] ? taca.lugares[n] + 'º lugar' : '', agora: 'Agora', depois: pode ? 'Já fizeste' : 'A seguir', breve: 'Em breve' }[st])); if (pode) f.append(el('em', '', 'Repetir')); if (st === 'agora') li.setAttribute('aria-current', 'step'); ol.append(li);
   });
   $('btTacasVoltar').textContent = meio ? 'Sair' : 'Voltar'; $('btCorrer').onclick = () => { Sound.init(); Sound.fx('clique'); meio ? startTrack() : startCup(); };
   Sound.need(MUSICAS[(save.faixa + 1) % MUSICAS.length]); if (circ.musicas) Sound.need(propria(taca ? taca.i : 0));
-  $('tacas').dataset.meio = meio ? 1 : ''; show('tacas'); $('tacas').scrollTop = 0; const a = ol.querySelector('.agora'); ol.scrollLeft = a.offsetLeft - ol.offsetLeft - 30;
+  $('tacas').dataset.meio = meio ? 1 : ''; show('tacas'); $('tacas').scrollTop = 0; const a = ol.querySelector('.agora'); ol.scrollLeft = a.offsetLeft - ol.offsetLeft - (meio ? a.offsetWidth + 16 : 30); // a anterior fica à vista, para se poder repetir
 }
 
 /* ---------- controlos ---------- */
@@ -531,7 +545,7 @@ for (const n of ['pointerup', 'touchend', 'keydown']) addEventListener(n, () => 
 const go = (id, f) => $(id).addEventListener('click', () => { Sound.init(); Sound.fx('clique'); f(); });
 go('btJogar', () => show('escolha')); go('btDef', () => { show('definicoes'); updateUi(); }); go('btEscVoltar', () => show('titulo'));
 $('formNome').addEventListener('submit', e => { e.preventDefault(); save.nome = $('nome').value.trim().slice(0, 12); store(); $('nome').blur(); Sound.fx('clique'); cups(); });
-go('btTacasVoltar', () => $('tacas').dataset.meio ? toMenu() : show('escolha')); go('btContinuar', resume); go('btReiniciar', start); go('btSair', toMenu); go('btVista', () => { const v = atras() ? 'cima' : 'tras'; if (T.def.paredes) vistaDentro = v; else { save.visao = v; $('visao').checked = atras(); store(); } $('dica1').textContent = atras() ? 'Vira para os lados' : 'Aponta para onde queres ir'; $('btVista').textContent = atras() ? 'Ver de cima' : 'Ver de trás do carro'; }); go('btOutra', () => taca.fim ? startCup() : next()); go('btMenu', toMenu); go('btDefVoltar', () => show('titulo'));
+go('btTacasVoltar', () => $('tacas').dataset.meio ? toMenu() : show('escolha')); go('btContinuar', resume); go('btReiniciar', start); go('btSair', () => treino ? voltarAoCircuito() : toMenu()); go('btVista', () => { const v = atras() ? 'cima' : 'tras'; if (T.def.paredes) vistaDentro = v; else { save.visao = v; $('visao').checked = atras(); store(); } $('dica1').textContent = atras() ? 'Vira para os lados' : 'Aponta para onde queres ir'; $('btVista').textContent = atras() ? 'Ver de cima' : 'Ver de trás do carro'; }); go('btOutra', () => treino ? voltarAoCircuito() : taca.fim ? startCup() : next()); go('btMenu', () => treino ? start() : toMenu()); go('btDefVoltar', () => show('titulo'));
 $('musica').checked = save.musica; $('efeitos').checked = save.efeitos; $('nome').value = save.nome;
 $('musica').onchange = e => { save.musica = Sound.on.music = e.target.checked; Sound.apply(); store(); };
 const side = () => document.body.classList.toggle('trocado', save.trocar); side();

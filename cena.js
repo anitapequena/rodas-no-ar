@@ -547,7 +547,7 @@ const View = (() => {
     }], ['A pintar a madeira…', () => makeTex()], ['A polir os carros…', () => makeMats()],
     ...PERSONAGENS.map(p => ['A acordar ' + (['coelha', 'gata', 'abobora', 'banana', 'unicornio'].includes(p.bicho) || p.id === 'neve' ? 'a ' : 'o ') + p.nome + '…', () => { const k = kit(); head(k, p, [0, 0, 0], 1); const g = k.done(); g.rotation.y = -Math.PI / 2 + .35; const alto = { coelha: [.55, 8.4], foguetao: [.35, 7.8], unicornio: [.45, 7.6], banana: [.3, 7.4] }[p.bicho] || [.15, 6.6]; shots[p.id] = shot(g, 192, [0, .6, alto[1]], [0, alto[0], 0]); }])],
     load, draw, shot, face: (ch, css) => copy(shots[ch.id], css), icon(k) { if (!shots[k]) { const g = ICON[k](); g.rotation.y = -.25; shots[k] = shot(g, 192, [0, .8, 5], [0, 0, 0]); } return shots[k]; }, icons() { for (const k in ICON) View.icon(k); }, showroom,
-    size(w, h, max) { W = w; H = h; rd.setPixelRatio(Math.min(max, devicePixelRatio || 1)); rd.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); },
+    size(w, h, max) { W = w; H = h; if (!rd) return; rd.setPixelRatio(Math.min(max, devicePixelRatio || 1)); rd.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); },
     car, _: { get rd() { return rd; }, get world() { return world; }, get scene() { return scene; }, get cam() { return cam; }, get sun() { return sun; }, sync, kit, FOOD, tex, geo: { rbox, cyl, sph, torus, lathe }, get makeRoom() { return makeRoom; } },
   };
 })();
