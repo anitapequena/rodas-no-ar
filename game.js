@@ -160,9 +160,21 @@ function think(c, dt) {
 // "ajuda" vem da dificuldade: 1 mantém o carro na pista, 0 deixa tudo nas mãos de quem joga.
 function drive(c, dt) {
   const N = nivel(), gas = input.gas || input.kg, key = (input.kr ? 1 : 0) - (input.kl ? 1 : 0), v = Math.hypot(c.vx, c.vy), help = c.cut === null ? N.ajuda : N.ajuda * .5;
-  const k = c.cut === null ? null : T.cuts[c.cut], q = k && cutPos(k, c.x, c.y).d + 110, road = k ? q < k.len ? { x: k.a[0] + k.ux * q, y: k.a[1] + k.uy * q } : T.at(k.sOut + 90) : T.at(c.prog + 75 + v * .24, 0);
+  const lat = input.on && atras() ? clamp(input.jx / 50, -1, 1) : key;
+  // quem aponta para um atalho perto da entrada passa a ter o atalho como caminho, e a ajuda leva-o para lá
+  if (c.cut !== null) c.alvo = -1;
+  else {
+    const sm = ((c.prog % T.L) + T.L) % T.L, r = T.at(c.prog + 75 + v * .24, 0), ro = Math.atan2(r.y - c.y, r.x - c.x), up = input.on && !atras() && !key ? Math.atan2(input.jy, input.jx) : null; let best = -1;
+    T.cuts.forEach((t, i) => {
+      const ds = sm - t.sIn; if (ds < -230 || ds > 200) return;
+      const e = Math.max(150, cutPos(t, c.x, c.y).d + 110), d = angDiff(Math.atan2(t.a[1] + t.uy * e - c.y, t.a[0] + t.ux * e - c.x), ro), side = Math.sign(angDiff(Math.atan2(t.uy, t.ux), T.at(t.sIn).a)), held = c.alvo === i;
+      if (up !== null ? angDiff(up, ro) * side > (held ? .05 : .3) && Math.abs(angDiff(up, ro + d)) < 1.5 : lat * side > (held ? -.15 : .3)) best = i;
+    });
+    c.alvo = best;
+  }
+  const k = c.cut !== null ? T.cuts[c.cut] : c.alvo >= 0 ? T.cuts[c.alvo] : null, q = k && Math.max(c.cut === null ? 150 : 0, cutPos(k, c.x, c.y).d + 110), road = k ? q < k.len ? { x: k.a[0] + k.ux * q, y: k.a[1] + k.uy * q } : T.at(k.sOut + 90) : T.at(c.prog + 75 + v * .24, 0);
   const off = angDiff(Math.atan2(road.y - c.y, road.x - c.x), c.a), out = { gas, brake: input.kb };
-  const lateral = input.on && atras() ? clamp(input.jx / 50, -1, 1) : key;
+  const lateral = lat;
   if (!input.on || atras() || key) { // volante: só conta para os lados, suave perto do centro
     const x = Math.abs(lateral) < .12 ? 0 : Math.sign(lateral) * (Math.abs(lateral) - .12) / .88, want = Math.sign(x) * Math.abs(x) ** (N.ajuda ? 1.6 : 1.35);
     c.sx += (want - c.sx) * Math.min(1, dt * (Math.abs(want) < Math.abs(c.sx) ? 14 : 9)); const s = c.sx;
@@ -227,8 +239,8 @@ function stepCar(c, dt) {
   c.x += c.vx * dt; c.y += c.vy * dt;
   // guardas: das pontes ninguém cai; no fácil, a berma também empurra de volta para a pista
   if (c.cut === null && c.fall <= 0 && c.h - base < 45) {
-    const easy = c.me && !fly && save.nivel === 'facil' && T.cuts.every(k => Math.abs(sm - k.sIn) > 260), q = base > 10 ? T.half - 22 : easy ? T.half + 4 : 1e9;
-    if (q < 1e9) { const m = T.project(c.x, c.y, c.prog); if (Math.abs(m.lane) > q && m.dist < T.half + 130) { const p = T.at(m.prog), e = Math.sign(m.lane), o = Math.abs(m.lane) - q, k = base > 10 ? 1 : Math.min(1, dt * 7); c.x += p.ty * e * o * k; c.y -= p.tx * e * o * k; const l = (-c.vx * p.ty + c.vy * p.tx) * e; if (l > 0) { c.vx += p.ty * e * l * k; c.vy -= p.tx * e * l * k; } } }
+    const easy = c.me && !fly && save.nivel === 'facil', q = base > 10 ? T.half - 22 : easy ? T.half + 4 : 1e9;
+    if (q < 1e9) { const m = T.project(c.x, c.y, c.prog); const porta = base <= 10 && T.cuts.some(k => { const d = sm - k.sIn; return d > -280 && d < 280 && m.lane * Math.sign(angDiff(Math.atan2(k.uy, k.ux), T.at(k.sIn).a)) > 0; }); if (!porta && Math.abs(m.lane) > q && m.dist < T.half + 130) { const p = T.at(m.prog), e = Math.sign(m.lane), o = Math.abs(m.lane) - q, k = base > 10 ? 1 : Math.min(1, dt * 7); c.x += p.ty * e * o * k; c.y -= p.tx * e * o * k; const l = (-c.vx * p.ty + c.vy * p.tx) * e; if (l > 0) { c.vx += p.ty * e * l * k; c.vy -= p.tx * e * l * k; } } }
   }
 
   const R = RAIO * c.size;
