@@ -17,7 +17,9 @@ const canvas = $('jogo'), box = { W: 0, H: 0 };
 let vistaDentro = 'tras';
 // a vista de trás passou a ser a de origem: muda-se uma vez a quem já jogava, e depois manda a escolha de cada um
 if (!save.vista2) { save.vista2 = true; save.visao = 'tras'; }
-const atras = () => (T && T.def.paredes ? vistaDentro : save.visao) === 'tras';
+const secreto = () => !!(T && T.def.castelo); // o nível secreto só se joga com a vista de trás
+const pistasLivres = c => c.secreta && save.visao === 'tras' ? [...c.pistas, c.secreta] : c.pistas;
+const atras = () => secreto() || (T && T.def.paredes ? vistaDentro : save.visao) === 'tras';
 // Os comandos são iguais em todos os níveis; o que muda com a dificuldade está em niveis.js.
 const AJUDA = .5, VIRA = 2.7, FORA = .7, TOMBO = .85;
 const nivel = () => NIVEIS[save.nivel], revisao = d => d.rev || (save.nivel === 'normal' ? 2 : 3), recId = d => d.id + '-' + revisao(d) + '-' + save.nivel, tacaId = c => c.id + '-' + revisao(c) + '-' + save.nivel;
@@ -183,7 +185,7 @@ function think(c, dt) {
   // desvia-se do que está à frente
   const cs = Math.cos(c.a), sn = Math.sin(c.a);
   for (const o of [...race.movers, ...race.oils, ...T.pocas]) {
-    if (o.salto) continue; // as armadilhas dos saltos passam-se pelo ar
+    if (o.salto || T.castelo && o.ux !== undefined && Math.abs(c.base - (o.e || 0)) > 90) continue; // as armadilhas dos saltos passam-se pelo ar
     const dx = o.x - c.x, dy = o.y - c.y, f = dx * cs + dy * sn, l = -dx * sn + dy * cs;
     if (f > 0 && f < 230 && Math.abs(l) < o.r + 30) { const here = T.project(o.x, o.y, c.prog, 40, 320).lane; lane = here > 0 ? here - o.r - 42 : here + o.r + 42; }
   }
@@ -288,8 +290,8 @@ function stepCar(c, dt) {
   }
   c.x += c.vx * dt; c.y += c.vy * dt;
   // guardas: das pontes ninguém cai
-  const d0 = T.def; if (c.cut === null && c.fall <= 0 && (c.h - base < 45 || T.zone(sm) || d0.guardas)) {
-    const zona = T.zone(sm), presa = base > 10 || !!zona, q = presa || d0.guardas ? T.half - 22 : 1e9;
+  const d0 = T.def; if (c.cut === null && c.fall <= 0 && (c.h - base < 45 || T.zone(sm) || d0.guardas || T.castelo && T.dentro(sm))) {
+    const zona = T.zone(sm), presa = base > 10 || !!zona || !!T.castelo && T.dentro(sm), q = presa || d0.guardas ? T.half - 22 : 1e9;
     if (q < 1e9) { const m = T.project(c.x, c.y, c.prog); const porta = !presa && T.cuts.some(k => { const d = sm - k.sIn; return d > -280 && d < 280 && m.lane * Math.sign(angDiff(Math.atan2(k.uy, k.ux), T.at(k.sIn).a)) > 0; }); if (!porta && Math.abs(m.lane) > q && m.dist < T.half + 130) { const p = T.at(m.prog), e = Math.sign(m.lane), o = Math.abs(m.lane) - q, k = 1; c.x += p.ty * e * o * k; c.y -= p.tx * e * o * k; const l = (-c.vx * p.ty + c.vy * p.tx) * e; if (l > 0) { c.vx += p.ty * e * l * k; c.vy -= p.tx * e * l * k; } } }
   }
 
@@ -307,7 +309,7 @@ function stepCar(c, dt) {
   }
   // entre paredes não há para onde fugir: quem ficar entalado por um obstáculo passa por ele
   if (T.def.paredes && c.stuck > .2) c.passa = 1.2; else if (c.passa > 0) c.passa -= dt;
-  if (c.rocket <= 0 && c.ghost <= 0 && c.carpet <= 0 && !(c.passa > 0)) for (const m of race.movers) wall(m.x, m.y, m.r, m.vx, m.vy, 'choque', Math.min(m.r * .9, 30)); // num salto passa-se por cima
+  if (c.rocket <= 0 && c.ghost <= 0 && c.carpet <= 0 && !(c.passa > 0)) for (const m of race.movers) if (c.h > (m.e || 0) - 60) wall(m.x, m.y, m.r, m.vx, m.vy, 'choque', (m.e || 0) + Math.min(m.r * .9, 30)); // num salto passa-se por cima
 
   // fora da mesa?
   const d = T.def, q = 120;
@@ -407,6 +409,7 @@ const dot = (x, y, r, f) => { mg.fillStyle = f; mg.beginPath(); mg.arc(x, y, r, 
 function drawMap() {
   const s = 164 / T.def.w; mg.setTransform(MS, 0, 0, MS, 0, 0); mg.clearRect(0, 0, 196, 138); mg.translate(16, 16);
   mg.lineJoin = 'round'; for (const [w, c] of [[12, 'rgba(20,28,58,.85)'], [6.5, '#fff6e3']]) { mg.lineWidth = w; mg.strokeStyle = c; mg.beginPath(); for (let i = 0; i < T.N; i += 8) mg.lineTo(T.pts[i].x * s, T.pts[i].y * s); mg.closePath(); mg.stroke(); }
+  if (T.castelo) { const k = T.castelo; mg.fillStyle = 'rgba(190,60,50,.55)'; mg.strokeStyle = '#16204a'; mg.lineWidth = 2; mg.beginPath(); mg.rect(k.x * s, k.y * s, k.w * s, k.h * s); mg.fill(); mg.stroke(); }
   for (const b of T.bridges) for (const [w, c] of [[11, '#1f2a56'], [6.5, '#ffcf8a']]) { mg.lineCap = 'butt'; mg.lineWidth = w; mg.strokeStyle = c; mg.beginPath(); for (let q = -b.flat - 90; q <= b.flat + 90; q += 30) { const p = T.at(b.s + q); mg.lineTo(p.x * s, p.y * s); } mg.stroke(); }
   for (const o of race.oils) { dot(o.x * s, o.y * s, 3.6, '#16204a'); dot(o.x * s, o.y * s, 2.4, o.own.me ? '#ffd23f' : '#ff5a6a'); } // armadilhas: amarelas as nossas, vermelhas as dos outros
   for (const c of race.cars) if (!c.me) { dot(c.x * s, c.y * s, 5, '#16204a'); dot(c.x * s, c.y * s, 3.6, c.ch.carro); }
@@ -473,7 +476,7 @@ function next() { const l = prontas(circ); if (taca.i + 1 < l.length) { taca.i++
 const breathe = () => new Promise(ok => { const t = setTimeout(ok, 120); requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); ok(); }, 0)); });
 let loading = false;
 async function start() {
-  const p = circ.pistas.filter(q => q.def)[pistaAtual()], chave = p.def.id + ' ' + save.nivel; if (loading) return;
+  const p = (treino && treino.solto ? pistasLivres(circ) : circ.pistas).filter(q => q.def)[pistaAtual()], chave = p.def.id + ' ' + save.nivel; if (loading) return;
   if (!T || T.chave !== chave) { // a pista só se monta quando é escolhida
     loading = true; releaseAll(); const e = $('montar'); $('montarImg').src = 'img/' + p.img + '.jpg'; $('montarNome').textContent = p.nome; e.hidden = false; const bar = v => { $('montarBarra').firstChild.style.transform = 'scaleX(' + v + ')'; };
     try { bar(.15); await breathe(); View.icons(); bar(.35); await breathe(); loadTrack(variante(p.def, save.nivel)); T.chave = chave; bar(.8); await breathe(); newRace(false); resize(); View.draw(race, 0, atras() ? 'tras' : 'corrida', race.cars.find(c => c.me), 0); bar(1); await breathe(); }
@@ -481,7 +484,7 @@ async function start() {
     e.hidden = true; loading = false;
   }
   paused = false; releaseAll(); $('aviso').textContent = ''; $('feito').hidden = true; Sound.rate(1); Sound.music(propria()); shown = undefined; $('dicas').hidden = false; newRace(false); $('dica1').textContent = atras() ? 'Vira para os lados' : 'Aponta para onde queres ir'; show('corrida'); acc = 0; last = performance.now(); }
-function pause() { if (screen !== 'corrida') return; if (race.done) return; paused = true; releaseAll(); $('btVista').textContent = atras() ? 'Ver de cima' : 'Ver de trás do carro'; $('btSair').textContent = treino ? treino.solto ? 'Escolher outra pista' : 'Voltar ao circuito' : 'Sair da corrida'; show('pausa'); }
+function pause() { if (screen !== 'corrida') return; if (race.done) return; $('btVista').hidden = secreto(); paused = true; releaseAll(); $('btVista').textContent = atras() ? 'Ver de cima' : 'Ver de trás do carro'; $('btSair').textContent = treino ? treino.solto ? 'Escolher outra pista' : 'Voltar ao circuito' : 'Sair da corrida'; show('pausa'); }
 function resume() { paused = false; show('corrida'); last = performance.now(); acc = 0; }
 function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; }
 const faceCanvas = (ch, px) => View.face(ch, px);
@@ -554,19 +557,20 @@ const resumo = d => d.voltas + ' voltas' + (save.nivel === 'avancado' ? ', contr
 // Mostra o circuito: em grande a pista que vem a seguir (ou a escolhida, no modo livre) e por baixo as 5.
 // "meio" é a passagem entre pistas, com os lugares já conseguidos.
 function cups(meio) {
-  const livre = !meio && save.modo === 'livre', i = meio ? taca.i : livre ? livreI : 0, p = circ.pistas[i], nav = $('circuitos'), ol = $('percurso'), de = nav.scrollLeft, dl = ol.scrollLeft, outra = screen !== 'tacas';
+  const livre = !meio && save.modo === 'livre', pistas = livre ? pistasLivres(circ) : circ.pistas; livreI = Math.min(livreI, pistas.length - 1); const i = meio ? taca.i : livre ? livreI : 0, p = pistas[i], nav = $('circuitos'), ol = $('percurso'), de = nav.scrollLeft, dl = ol.scrollLeft, outra = screen !== 'tacas';
   nav.hidden = !!meio; nav.textContent = '';
   for (const c of CIRCUITOS) { const s = el('li', c === circ ? 'este' : ''), b = el('button', '', c.nome); b.type = 'button'; b.setAttribute('aria-pressed', c === circ); b.onclick = () => { if (c === circ) return; circ = c; livreI = 0; save.circ = c.id; store(); Sound.fx('clique'); cups(); }; s.append(b); nav.append(s); }
   $('tacaTitulo').textContent = meio ? 'A seguir' : livre ? 'Modo livre' : 'Competição';
   $('tacaPontos').textContent = meio ? 'Tens ' + taca.pontos[save.quem] + ' pontos' : livre ? 'Toca na pista que queres' : save.taca[tacaId(circ)] ? 'O teu melhor: ' + save.taca[tacaId(circ)] + ' pontos' : 'Somas pontos em 5 pistas';
   $('heroi').src = 'img/' + p.img + '.jpg'; $('heroiNome').textContent = p.nome; $('heroiInfo').textContent = (livre ? '' : 'Pista ' + (i + 1) + ' de ' + circ.pistas.length + ', ') + resumo(p.def);
   ol.textContent = ''; ol.setAttribute('aria-label', livre ? 'Escolhe a pista' : 'Pistas do circuito');
-  circ.pistas.forEach((q, n) => {
-    const st = livre ? (n === i ? 'agora' : 'feita') : n < i ? 'feita' : n === i ? 'agora' : 'depois', li = el('li', st), im = el('img'); im.src = 'img/' + q.img + '.jpg'; im.alt = ''; const f = el('div'); f.append(im, el('b', '', String(n + 1)));
+  ol.classList.toggle('seis', pistas.length > 5);
+  pistas.forEach((q, n) => {
+    const st = livre ? (n === i ? 'agora' : 'feita') : n < i ? 'feita' : n === i ? 'agora' : 'depois', li = el('li', st), im = el('img'); im.src = 'img/' + q.img + '.jpg'; im.alt = ''; const f = el('div'); f.append(im, el('b', '', q === circ.secreta ? '?' : String(n + 1))); if (q === circ.secreta) li.classList.add('secreta');
     const pode = livre || (meio && st === 'feita'), alvo = pode ? el('button', 'repetir') : li;
     if (pode) { alvo.type = 'button'; alvo.setAttribute('aria-label', (livre ? 'Escolher ' : 'Repetir ') + q.nome); if (livre) alvo.setAttribute('aria-pressed', n === i); alvo.onclick = () => { Sound.init(); Sound.fx('clique'); if (livre) { livreI = n; cups(); } else repetir(n, meio); }; li.append(alvo); }
     const rec = save.rec[recId(q.def)];
-    alvo.append(f, el('span', '', q.nome), el('small', '', livre ? (n === i ? 'Escolhida' : rec ? fmt(rec) : '') : { feita: taca && taca.lugares[n] ? taca.lugares[n] + 'º lugar' : '', agora: meio ? 'Agora' : 'A primeira', depois: 'A seguir' }[st])); if (pode && !livre) f.append(el('em', '', 'Repetir')); if (st === 'agora') li.setAttribute('aria-current', 'step'); ol.append(li);
+    alvo.append(f, el('span', '', q.nome), el('small', '', livre ? (n === i ? 'Escolhida' : rec ? fmt(rec) : q === circ.secreta ? 'Nível secreto' : '') : { feita: taca && taca.lugares[n] ? taca.lugares[n] + 'º lugar' : '', agora: meio ? 'Agora' : 'A primeira', depois: 'A seguir' }[st])); if (pode && !livre) f.append(el('em', '', 'Repetir')); if (st === 'agora') li.setAttribute('aria-current', 'step'); ol.append(li);
   });
   $('btTacasVoltar').textContent = meio ? 'Sair' : 'Voltar'; $('btCorrer').onclick = () => { Sound.init(); Sound.fx('clique'); meio ? startTrack() : livre ? correrLivre() : startCup(); };
   Sound.need(MUSICAS[(save.faixa + 1) % MUSICAS.length]); if (circ.musicas) Sound.need(propria(i));

@@ -85,7 +85,7 @@ function buildTrack(def) {
   pts.forEach((p, i) => { p.e = T.elev(i * step); });
   // pilares dos dois lados da ponte, fora da pista de baixo
   const pil = [];
-  for (const b of T.bridges) if (!b.escada && !b.arco) for (let s = b.s - b.flat - b.sub; s < b.s + b.flat + b.sub; s += 30) { const e = T.elev(s); if (e < 62) continue; for (const k of [-1, 1]) { const p = T.at(s, k * (def.half - 8)), du = b.under === null ? 1e9 : Math.min(...[-500, -400, -300, -200, -100, 0, 100, 200, 300, 400, 500].map(o => T.project(p.x, p.y, b.under + o, 60, 60).dist)); if (du > def.half + 34 && !pil.some(o => Math.hypot(o.x - p.x, o.y - p.y) < 130)) pil.push({ t: 'pilar', x: p.x, y: p.y, r: 22, alt: e }); } }
+  for (const b of T.bridges) if (!b.escada && !b.arco && !def.castelo) for (let s = b.s - b.flat - b.sub; s < b.s + b.flat + b.sub; s += 30) { const e = T.elev(s); if (e < 62) continue; for (const k of [-1, 1]) { const p = T.at(s, k * (def.half - 8)), du = b.under === null ? 1e9 : Math.min(...[-500, -400, -300, -200, -100, 0, 100, 200, 300, 400, 500].map(o => T.project(p.x, p.y, b.under + o, 60, 60).dist)); if (du > def.half + 34 && !pil.some(o => Math.hypot(o.x - p.x, o.y - p.y) < 130)) pil.push({ t: 'pilar', x: p.x, y: p.y, r: 22, alt: e }); } }
   // troços que saem do chão: loop, parede (anda-se de lado) e parafuso (dá uma volta no ar).
   // A física continua plana; aqui diz-se para onde vai cada ponto: c é o centro, t a frente, b o lado e n o "cima" do carro.
   T.zones = (def.zonas || []).map(z => {
@@ -115,6 +115,14 @@ function buildTrack(def) {
   T.find = (x, y) => { // de um ponto da mesa para o sítio na pista, só dentro destes troços
     for (const z of T.zones) { if (x < z.box[0] || x > z.box[1] || y < z.box[2] || y > z.box[3]) continue; const m = T.project(x, y, z.s, 0, z.len); if (m.dist < def.half + 40 && m.prog >= z.s && m.prog <= z.s + z.len) return m; } return null;
   };
+  // castelo assombrado: a pista entra por uma porta e sai por outra; as paredes abrem-se nesses sítios
+  if (def.castelo) {
+    const c = def.castelo, x1 = c.x + c.w, y1 = c.y + c.h, in_ = p => p.x > c.x && p.x < x1 && p.y > c.y && p.y < y1, portas = [];
+    pts.forEach((p, i) => { const q = pts[(i + 1) % N]; if (in_(p) !== in_(q)) { const ns = Math.abs(p.y - c.y) < 40 || Math.abs(p.y - y1) < 40; portas.push({ s: i * step, entra: in_(q), lado: ns ? (Math.abs(p.y - c.y) < 40 ? 'n' : 's') : p.x < c.x + 40 ? 'o' : 'e', m: ns ? p.x : p.y, l: (def.half + 34) / Math.abs(ns ? p.ty : p.tx) }); } });
+    const e = portas.find(p => p.entra), f = portas.find(p => !p.entra); T.castelo = { ...c, portas, s0: e.s, s1: f.s };
+    T.dentro = (prog, folga = 0) => { const s = mod(prog, L); return s > e.s + folga && s < f.s - folga; };
+    for (const [lado, hor, k, a, b] of [['n', 1, c.y, c.x, x1], ['s', 1, y1, c.x, x1], ['o', 0, c.x, c.y, y1], ['e', 0, x1, c.y, y1]]) { const cortes = portas.filter(p => p.lado === lado).map(p => [p.m - p.l, p.m + p.l]).sort((u, v) => u[0] - v[0]); let i = a; for (const [u, v] of [...cortes, [b, b]]) { if (u - i > 30) pil.push(hor ? { t: 'muroCastelo', x: i, y: k, x2: u, y2: k, r: 20 } : { t: 'muroCastelo', x: k, y: i, x2: k, y2: u, r: 20 }); i = v; } }
+  }
   T.solids = [...def.solidos, ...pil];
   T.ramps = [...def.rampas.map(f => ({ s: f * L, len: 120, alt: def.altura || 42 })), ...(def.lombas || []).map(f => ({ s: f * L, len: 86, alt: 23, lomba: true }))];
   // tapetes: troços que empurram o carro para a frente (v > 0) ou para trás; lane e larg dizem que parte da pista ocupam
@@ -122,7 +130,7 @@ function buildTrack(def) {
   T.tapete = (prog, lane) => T.tapetes.find(t => mod(prog - t.s, L) < t.len && Math.abs(lane - t.lane) < t.larg / 2);
   T.springs = def.molas.map(m => ({ ...T.at(m.f * L, m.lane), r: 42 }));
   T.pocas = def.pocas.map(p => { const q = T.at(p.f * L, p.lane); return { ...p, x: q.x, y: q.y }; });
-  T.movers = def.moveis.map(m => { if (m.orbita) return m; const a = T.at(m.f * L, m.de), b = T.at(m.f * L, m.ate); return { ...m, a: [a.x, a.y], b: [b.x, b.y] }; });
+  T.movers = def.moveis.map(m => { if (m.orbita) return m; const a = T.at(m.f * L, m.de), b = T.at(m.f * L, m.ate); return { ...m, a: [a.x, a.y], b: [b.x, b.y], ...(m.alto ? { e: a.e } : {}) }; });
   // degraus: os troços inclinados de uma colina com escada
   T.escada = prog => T.bridges.some(b => { if (!b.escada) return false; const d = Math.abs(mod(prog - b.s + L / 2, L) - L / 2) - b.flat; return d > 12 && d < b.sub - 12; });
   T.cuts = def.atalhos.map(c => {

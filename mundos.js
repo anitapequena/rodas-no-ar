@@ -117,7 +117,23 @@ const ANEIS = {
   molas: [],
   caixas: [0.102, 0.2893, 0.5195, 0.7711, 0.9215],
 };
+// O nível secreto: entra-se no castelo pela porta da frente, sobe-se ao andar do monstro de fogo e sai-se por trás.
+// "castelo" é a planta das paredes e o sítio do monstro.
+const ASSOMBRADO = {
+  id: 'assombrado', nome: 'Castelo assombrado', tema: 'assombrado', muro: true, w: 4400, h: 2840, half: 100, rev: 4, voltas: 3, sobre: [1, 1, 1],
+  castelo: { x: 1310, y: 830, w: 1690, h: 1390, alt: 200, monstro: [1815, 1405, 150] },
+  pontos: [[1250, 250], [1900, 245], [2600, 245], [3300, 255], [3880, 400], [4100, 800], [3920, 1250], [3900, 1700], [4060, 2100], [3800, 2530], [3300, 2620], [2700, 2620], [2250, 2540], [2060, 2250], [1950, 2030], [1690, 1900], [1500, 1680], [1580, 1400], [1900, 1290], [2300, 1330], [2650, 1470], [2800, 1740], [2600, 1960], [2250, 1950], [1800, 1810], [1480, 1670], [1430, 1330], [1560, 1060], [1900, 990], [2300, 1010], [2680, 980], [2770, 740], [2580, 560], [2000, 545], [1330, 530], [960, 730], [950, 1250], [1010, 1700], [920, 2060], [650, 2180], [380, 2010], [320, 1600], [420, 1200], [310, 650], [650, 300]],
+  colinas: [{ f: .5565, flat: 1130, sub: 560, alt: 200, andar: true }],
+  zonas: [{ t: 'loop', f: .1, len: 1000 }],
+  atalhos: [{a: [965, 1480], b: [330, 1480], half: 54, speed: 0.9, ia: 0.2, tapado: 'caixao'}],
+  solidos: [{t: 'esqueletao', x: 3430, y: 830, r: 190}, {t: 'lanternona', x: 3420, y: 1500, r: 130}, {t: 'abobrinhas', x: 3560, y: 2050, r: 110}, {t: 'abobrinhas', x: 3240, y: 2330, r: 80}, {t: 'lanternona', x: 1740, y: 2390, r: 90}, {t: 'lanternona', x: 2430, y: 2320, r: 70}, {t: 'arvoreseca', x: 1300, y: 2420, r: 150}, {t: 'arvoreseca', x: 1500, y: 2660, r: 120}, {t: 'arvoreseca', x: 655, y: 800, r: 130}, {t: 'arvoreseca', x: 660, y: 1860, r: 110}, {t: 'arvoreseca', x: 4240, y: 210, r: 120}, {t: 'arvoreseca', x: 4260, y: 1500, r: 110}, {t: 'arvoreseca', x: 150, y: 2420, r: 120}, {t: 'abobrinhas', x: 170, y: 190, r: 100}, {t: 'abobrinhas', x: 700, y: 1130, r: 90}, {t: 'lanternona', x: 620, y: 2520, r: 120}, {t: 'lapide', x: 560, y: 1700, r: 64}, {t: 'lapide', x: 740, y: 1690, r: 62}, {t: 'lapide', x: 1050, y: 2450, r: 66}, {t: 'caveirona', x: 3250, y: 1820, r: 90}, {t: 'poste', x: 1900, y: 2640, r: 50}, {t: 'poste', x: 2150, y: 2700, r: 50}, {t: 'poste', x: 3640, y: 1180, r: 54}, {t: 'poste', x: 4250, y: 2600, r: 56}],
+  moveis: [{t: 'fantasminha', f: 0.215, de: 140, ate: -80, r: 40, per: 4.6}, {t: 'aranha', f: 0.437, de: 78, ate: -56, r: 40, per: 4.3}, {t: 'bolafogo', f: 0.553, de: 190, ate: -62, r: 34, per: 3.4, alto: true}, {t: 'bolafogo', f: 0.61, de: 190, ate: -62, r: 34, per: 4.1, alto: true}, {t: 'morcego', f: 0.79, de: -140, ate: 80, r: 38, per: 5}],
+  pocas: [{t: 'gosma', f: 0.25, lane: -44, r: 50}, {t: 'teia', f: 0.41, lane: 50, r: 42}, {t: 'gosma', f: 0.845, lane: 44, r: 50}, {t: 'teia', f: 0.955, lane: -44, r: 42}],
+  rampas: [0.046, 0.3, 0.735, 0.915],
+  molas: [{f: 0.225, lane: 50}, {f: 0.865, lane: -48}],
+  caixas: [0.03, 0.19, 0.345, 0.52, 0.69, 0.895],
+};
 CIRCUITOS.push(
-  { id: 'halloween', musicas: ['assombro', 'valsa', 'susto'], nome: 'Halloween', pistas: comPistas([CEMITERIO, CASTELO, BACKROOMS, ABOBORAL, LABORATORIO]) },
+  { id: 'halloween', musicas: ['assombro', 'valsa', 'susto'], nome: 'Halloween', pistas: comPistas([CEMITERIO, CASTELO, BACKROOMS, ABOBORAL, LABORATORIO]), secreta: comPistas([ASSOMBRADO])[0] },
   { id: 'espaco', musicas: ['orbita', ''], nome: 'Espaço', pistas: comPistas([LUA, MARTE, ASTEROIDES, ESTACAO, ANEIS]) },
 );

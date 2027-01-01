@@ -25,10 +25,10 @@ function monta(def, max) {
   const dobra = (T, a, l) => { let m = 0; for (let i = 0; i < l; i += 30) { const p = T.at(a + i), q = T.at(a + i + 60); m = Math.max(m, Math.acos(Math.min(1, p.tx * q.tx + p.ty * q.ty)) / 60); } return m; };
   const chao = (T, a, b) => { for (let q = a; q <= b; q += 40) if (T.elev(q) > 0) return false; return true; };
   // o que já ocupa cada troço: [posição, folga antes, folga depois]
-  const ocupa = (T, rijo) => { const o = []; for (const z of T.zones) o.push([z.s, 160, z.len + 160]); if (!rijo) for (const r of T.ramps) o.push([r.s, 200, r.lomba ? 220 : pulo]); for (const c of T.cuts) o.push([c.sIn, 300, 260], [c.sOut, 260, 220]); if (!rijo) for (const t of T.tapetes) o.push([t.s, 90, t.len + 60]); T.def.molas.forEach(m => o.push([m.f * T.L, 90, 500])); return o; };
+  const ocupa = (T, rijo) => { const o = []; for (const z of T.zones) o.push([z.s, 160, z.len + 160]); if (!rijo) for (const r of T.ramps) o.push([r.s, 200, r.lomba ? 220 : pulo]); if (T.castelo) o.push([T.castelo.s0, 260, T.castelo.s1 - T.castelo.s0 + 200]); for (const c of T.cuts) o.push([c.sIn, 300, 260], [c.sOut, 260, 220]); if (!rijo) for (const t of T.tapetes) o.push([t.s, 90, t.len + 60]); T.def.molas.forEach(m => o.push([m.f * T.L, 90, 500])); return o; };
   const livre = (T, o, q, antes, depois) => q > 480 && q + depois < T.L - 250 && !o.some(([p, b, a]) => { const e = ((q - p + T.L / 2) % T.L + T.L) % T.L - T.L / 2; return e > -(depois + b) && e < a + antes; });
   // curvas em S nos troços mais direitos; as rampas, lombas e tapetes que lá estavam mudam de sítio
-  const curvas = []; if (!def.paredes) {
+  const curvas = []; if (!def.paredes && !def.castelo) {
     const o = ocupa(B, true), marg = def.half + 75;
     for (const len of [1100, 950, 800]) for (let q = 500; q < L - len - 300 && curvas.length < max; q += 60) {
       if (!livre(B, o, q, 20, len) || !chao(B, q - 60, q + len + 60) || dobra(B, q, len) > .0024) continue;
@@ -48,7 +48,7 @@ function monta(def, max) {
   poe(def.rampas.length + 2 - rampas.length, 200, pulo, q => dobra(T, q - 40, pulo - 30) < .0036 && chao(T, q - 60, q + pulo), q => d.rampas.push(q / N));
   // depois de cada rampa há uma armadilha: quem salta devagar cai lá dentro
   const mancha = (def.pocas[0] || { t: 'agua' }).t; d.armadilhas = d.rampas.flatMap(f => [-58, 0, 58].map(lane => ({ t: mancha, f: f + 205 / N, lane, r: 40, salto: true })));
-  const ando = def.moveis.filter(m => !m.orbita); for (const m of ando) o.push([M(m.f) * N, 130, 130]);
+  const ando = def.moveis.filter(m => !m.orbita && !m.alto); for (const m of ando) o.push([M(m.f) * N, 130, 130]);
   if (ando.length) poe(4, 130, 130, q => chao(T, q - 60, q + 60) && dobra(T, q - 100, 200) < .006, (q, t) => { const m = ando[t % ando.length], k = R() > .5 ? 1 : -1; d.moveis.push({ t: m.t, f: q / N, de: -k * (125 + R() * 20 | 0), ate: k * (70 + R() * 50 | 0), r: m.r, per: +(3.2 + R() * 1.2).toFixed(1) }); });
   for (const p of d.pocas) o.push([p.f * N, 90, 90]);
   if (def.pocas.length) poe(3, 100, 100, q => chao(T, q - 60, q + 60), (q, t) => d.pocas.push({ ...def.pocas[t % def.pocas.length], f: q / N, lane: t % 2 ? 44 : -44 }));
