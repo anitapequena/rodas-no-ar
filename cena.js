@@ -493,7 +493,7 @@ const View = (() => {
   const tmp = new THREE.Object3D(), tc = new THREE.Color(), hidden = new THREE.Matrix4().makeScale(0, 0, 0);
   function sync(race, dt) {
     for (const t of world.tapas || []) t.m.offset.y = (t.m.offset.y - t.v * dt) % 1;
-    t += dt; if (crew !== race) setRace(race); for (const f of world.anima) f(t);
+    t += dt; if (crew !== race) setRace(race);
     for (const [c, m] of world.cars) {
       const u = m.g.userData, fs = c.fall > 0 ? c.fall / .95 : 1, f = c.vx * Math.cos(c.a) + c.vy * Math.sin(c.a), drop = c.fall > 0 ? (1 - fs) ** 2 * 22 : 0;
       const zw = pousa(m.g, c.x, c.y, (c.h || 0) + 2.5, c.a, c.prog); m.zw = zw; if (!zw) m.g.position.y -= drop; if (!c.air && T.escada && T.escada(c.prog)) m.g.position.y += Math.abs(Math.sin(c.prog * Math.PI / 34)) * .09; m.tilt += (-c.steer * clamp(f / 300, 0, 1) * .13 - m.tilt) * Math.min(1, dt * 9); const pt = c.pitch || 0; m.pitch += (pt - m.pitch) * Math.min(1, dt * 10);
