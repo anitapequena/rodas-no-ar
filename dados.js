@@ -20,4 +20,10 @@ const PODERES = {
   despertador: { nome: 'Despertador', faz: 'Os outros vão devagar', dur: 3.5, som: 'despertador', cor: '#8fd3ff' },
   pocao: { nome: 'Poção de encolher', faz: 'Encolheste quem vai à frente', dur: 5, som: 'encolhe', cor: '#b06cf0' },
   troca: { nome: 'Troca de lugar', faz: 'Trocaste com o da frente', dur: 0, som: 'troca', cor: '#58e0b0' },
+  gasosa: { nome: 'Gasosa', faz: 'Turbo com bolhinhas', dur: 3.2, som: 'gasosa', cor: '#ffb0d0' },
+  nuvem: { nome: 'Nuvem de chuva', faz: 'Está a chover no da frente', dur: 4.5, som: 'nuvem', cor: '#9fc3e8' },
+  fantasma: { nome: 'Fantasma', faz: 'Passas por tudo', dur: 5, som: 'fantasma', cor: '#e6ecff' },
+  berlindes: { nome: 'Berlindes', faz: 'Ninguém se chega a ti', dur: 7, som: 'berlindes', cor: '#5ab0ff' },
+  buzina: { nome: 'Buzina gigante', faz: 'Tudo para longe!', dur: 0, som: 'buzina', cor: '#ffcf57' },
+  duplo: { nome: 'Dois em um', faz: 'Vieram dois presentes', dur: 0, som: 'duplo', cor: '#ff7fb0' },
 };

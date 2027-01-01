@@ -75,7 +75,7 @@ const COZINHA = {
   pocas: [{ t: 'molho', f: .24, lane: -40, r: 50 }, { t: 'mel', f: .43, lane: 45, r: 42 }, { t: 'molho', f: .6, lane: 40, r: 50 }, { t: 'mel', f: .05, lane: -45, r: 42 }],
   rampas: [.35, .545, .64, .83, .945], molas: [{ f: .275, lane: 45 }, { f: .7, lane: -45 }], caixas: [.09, .25, .46, .68, .91],
 };
-const ESCORREGA = { molho: true, tinta: true, cafe: true, agua: true };
+const ESCORREGA = { molho: true, tinta: true, cafe: true, agua: true, lama: true, oleo: true };
 
 // Cada circuito tem 5 pistas e os pontos somam-se. Para juntar uma pista, cria a definição
 // dela (como MESA) e põe-na no campo "def"; as que ainda não têm "def" aparecem como "Em breve".

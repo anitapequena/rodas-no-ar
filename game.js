@@ -4,12 +4,12 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + 
 const angDiff = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
 const PONTOS = [10, 6, 3, 1], BASE = 375, RAIO = 21;
 const KEY = 'rodas-no-ar';
-const save = Object.assign({ nome: '', quem: 'faisca', visao: 'cima', nivel: 'normal', trocar: false, musica: true, efeitos: true, rec: {}, taca: {}, faixa: -1 }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
+const save = Object.assign({ nome: '', quem: 'faisca', visao: 'cima', nivel: 'normal', trocar: false, circ: 'casa', musica: true, efeitos: true, rec: {}, taca: {}, faixa: -1 }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
 if (!['facil', 'normal', 'avancado'].includes(save.nivel)) save.nivel = 'normal';
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch {} };
 Sound.on.music = save.musica; Sound.on.fx = save.efeitos;
 
-let T = null, circ = CIRCUITOS[0], taca = null, race = null, paused = false, screen = 'titulo', shake = 0;
+let T = null, circ = CIRCUITOS.find(c => c.id === save.circ) || CIRCUITOS[0], taca = null, race = null, paused = false, screen = 'titulo', shake = 0;
 const input = { on: false, jx: 0, jy: 0, gas: false, kl: false, kr: false, kg: false, kb: false };
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const canvas = $('jogo'), box = { W: 0, H: 0 };
@@ -34,7 +34,7 @@ function newRace(demo) {
     cars: grid.map((ch, i) => {
       const prog = -70 - i * 62, p = T.at(prog, i % 2 ? 42 : -42);
       return { ch, me: !demo && ch === me, nome: !demo && ch === me ? (save.nome || ch.nome) : ch.nome, x: p.x, y: p.y, a: p.a, vx: 0, vy: 0, steer: 0, prog, cut: null,
-        spin: 0, boost: 0, shield: 0, big: 0, size: 1, rocket: 0, slow: 0, small: 0, magnet: 0, glide: 0, pw: null, got: 0, base: 0, onR: false, sx: 0, fall: 0, inv: 0, lost: 0, h: 0, vh: 0, pitch: 0, air: false, stuck: 0, slip: 0, wrong: 0, bump: 0, end: 0, lap: 0,
+        spin: 0, boost: 0, shield: 0, big: 0, size: 1, rocket: 0, slow: 0, small: 0, magnet: 0, fizz: 0, rain: 0, ghost: 0, orbs: 0, glide: 0, pw: null, got: 0, base: 0, onR: false, sx: 0, fall: 0, inv: 0, lost: 0, h: 0, vh: 0, pitch: 0, air: false, stuck: 0, slip: 0, wrong: 0, bump: 0, end: 0, lap: 0,
         seed: Math.random() * 99, want: -1, decided: -1, pace: 1, skill: [.925, .9, .875, .9][i] };
     }),
     boxes: T.def.caixas.flatMap(f => [-50, 0, 50].map(l => ({ ...T.at(f * T.L, l), off: 0 }))),
@@ -45,7 +45,7 @@ function newRace(demo) {
 }
 const alive = c => c.fall <= 0;
 function hit(c) {
-  if (c.inv > 0 || c.big > 0 || c.rocket > 0 || c.spin > 0 || !alive(c)) return;
+  if (c.inv > 0 || c.big > 0 || c.rocket > 0 || c.ghost > 0 || c.spin > 0 || !alive(c)) return;
   if (c.shield > 0) { c.shield = 0; c.inv = .6; burst(c.x, c.y, '#9be3ff', 12); if (c.me) Sound.fx('bolha'); return; }
   c.spin = .95 * (c.me ? nivel().azar : 1); c.inv = c.spin + 1; burst(c.x, c.y, '#fff3c4', 8); if (c.me) { Sound.fx('piao'); shake = .5; }
 }
@@ -60,13 +60,15 @@ function rank() { return [...race.cars].sort((a, b) => (a.end || 1e9) - (b.end |
 const SORTE = { // pesos do 1.º ao 4.º lugar
   pimenta: [1, 3, 4, 6], bolha: [4, 2, 1, 1], azeite: [5, 3, 1, 0], fermento: [1, 2, 3, 4], ervilhas: [0, 4, 4, 2],
   mola: [3, 3, 3, 2], iman: [0, 3, 3, 3], despertador: [1, 2, 3, 4], pocao: [0, 2, 3, 3], troca: [0, 1, 2, 2],
+  gasosa: [2, 3, 4, 4], nuvem: [0, 3, 3, 3], fantasma: [2, 2, 3, 3], berlindes: [4, 3, 2, 1], buzina: [3, 3, 2, 1], duplo: [0, 1, 2, 3],
 };
 function givePower(c) {
   const order = rank(), pos = order.indexOf(c), front = order[pos - 1], gap = front ? front.prog - c.prog : 1e9, behind = order[pos + 1], w = {};
   for (const k in SORTE) w[k] = SORTE[k][pos];
   if (gap > 1000) w.ervilhas = 0; if (gap > 1500 || gap < 60 || (front && (front.end || !alive(front) || front.rocket > 0 || front.cut !== null)) || c.cut !== null) w.troca = 0; if (gap > 2600) w.iman = 0;
-  if (front && front.end) w.ervilhas = w.iman = w.pocao = 0; if (!behind || c.prog - behind.prog > 1400) w.azeite *= .3;
-  if (!c.me) { w.troca = 0; w.despertador *= save.nivel === 'facil' ? 0 : .4; w.pocao *= save.nivel === 'facil' ? .2 : .6; w.pimenta *= .6; }
+  if (front && front.end) w.ervilhas = w.iman = w.pocao = w.nuvem = 0; if (!behind || c.prog - behind.prog > 1400) w.azeite *= .3;
+  if (!c.me) { w.troca = 0; w.despertador *= save.nivel === 'facil' ? 0 : .4; w.pocao *= save.nivel === 'facil' ? .2 : .6; w.pimenta *= .6; w.nuvem *= save.nivel === 'facil' ? .2 : .6; w.duplo *= .5; }
+  if (!race.cars.some(o => o !== c && !o.end && alive(o) && Math.hypot(o.x - c.x, o.y - c.y) < 300)) w.buzina = 0;
   if (c.last) w[c.last] *= .25;
   let n = Math.random() * Object.values(w).reduce((a, b) => a + b), k = 'bolha'; for (const q in w) if ((n -= w[q]) < 0) { k = q; break; }
   applyPower(c, k);
@@ -76,6 +78,16 @@ function applyPower(c, k) {
   const hurt = (o, key, t, txt) => { if (o === c || o.end || !alive(o) || o.rocket > 0) return; if (o.shield > 0) { o.shield = 0; burst(o.x, o.y, '#9be3ff', 12); return; } o[key] = t * (o.me ? nivel().azar * .6 : 1); burst(o.x, o.y, PODERES[k].cor, 12); if (o.me) { Sound.fx('piao'); say(txt, 1); } };
   if (k === 'pimenta') { c.rocket = D; c.spin = c.slow = c.small = c.slip = 0; c.want = -1; if (c.me) shake = .35; }
   if (k === 'bolha') c.shield = D;
+  if (k === 'gasosa') c.fizz = D;
+  if (k === 'fantasma') { c.ghost = D; c.spin = c.slip = 0; }
+  if (k === 'berlindes') c.orbs = D;
+  if (k === 'nuvem' && order[pos - 1]) hurt(order[pos - 1], 'rain', D, 'Tens uma nuvem em cima!');
+  if (k === 'buzina') { // empurra quem estiver perto para longe
+    for (let i = 0; i < 26; i++) { const a = i / 26 * TAU; race.parts.push({ up: c.h + 10, x: c.x, y: c.y, vx: Math.cos(a) * 560, vy: Math.sin(a) * 560, r: 9, col: i % 2 ? '#ffcf57' : '#fff8e0', t: .6 }); }
+    for (const o of race.cars) { const dx = o.x - c.x, dy = o.y - c.y, d = Math.hypot(dx, dy) || 1; if (o === c || d > 320 || o.end || o.rocket > 0 || o.big > 0 || o.ghost > 0 || !alive(o)) continue; if (o.shield <= 0 && o.inv <= 0) { const f = o.me ? 190 : 300; o.vx += dx / d * f; o.vy += dy / d * f; } hit(o); }
+    if (c.me) shake = .5;
+  }
+  if (k === 'duplo') { const par = [['gasosa', 'berlindes'], ['bolha', 'gasosa'], ['fermento', 'berlindes'], ['pimenta', 'azeite'], ['fantasma', 'gasosa'], ['bolha', 'berlindes']][Math.floor(Math.random() * 6)]; par.forEach(q => applyPower(c, q)); c.last = k; if (c.me) { const t = Math.max(...par.map(q => PODERES[q].dur)); c.pw = { k, t, max: t }; Sound.fx('duplo'); say(par.map(q => PODERES[q].nome.replace('!', '')).join(' e ') + '!', 1.4); } return; }
   if (k === 'fermento') { c.big = D; c.small = 0; }
   if (k === 'iman') c.magnet = D;
   if (k === 'mola') { c.h = Math.max(c.h, c.base) + 1; c.vh = 330; c.air = true; c.glide = 1.6; burst(c.x, c.y, PODERES[k].cor, 12); }
@@ -166,7 +178,7 @@ function drive(c, dt) {
 }
 function stepCar(c, dt) {
   if (!input.on) c.aimOn = false;
-  for (const k of ['spin', 'boost', 'shield', 'big', 'inv', 'slip', 'bump', 'rocket', 'slow', 'small', 'magnet', 'got', 'glide']) if (c[k] > 0) c[k] = Math.max(0, c[k] - dt);
+  for (const k of ['spin', 'boost', 'shield', 'big', 'inv', 'slip', 'bump', 'rocket', 'slow', 'small', 'magnet', 'fizz', 'rain', 'ghost', 'orbs', 'got', 'glide']) if (c[k] > 0) c[k] = Math.max(0, c[k] - dt);
   if (c.pw && (c.pw.t -= dt) <= 0) c.pw = null;
   c.size += ((c.big > 0 ? 1.65 : c.small > 0 ? .6 : 1) - c.size) * Math.min(1, dt * 9);
   if (c.fall > 0) { c.fall -= dt; c.x += c.vx * dt * .5; c.y += c.vy * dt * .5; if (c.fall <= 0) respawn(c); return; }
@@ -177,8 +189,9 @@ function stepCar(c, dt) {
   c.steer += (cmd.steer - c.steer) * Math.min(1, dt * (fly ? 20 : 12));
   let sp = s.sp, grip = s.grip;
   if (c.rocket > 0) { sp = 1; grip = 16; }
-  if (c.boost > 0 || c.big > 0 || c.magnet > 0) sp = Math.max(sp, .88);
-  for (const p of T.pocas) if (!c.big && c.rocket <= 0 && !c.air && Math.hypot(p.x - c.x, p.y - c.y) < p.r + 6) ESCORREGA[p.t] ? c.slip = .35 : sp = Math.min(sp, .5);
+  if (c.boost > 0 || c.big > 0 || c.magnet > 0 || c.fizz > 0) sp = Math.max(sp, .88);
+  if (c.ghost > 0) sp = Math.max(sp, 1);
+  for (const p of T.pocas) if (!c.big && c.rocket <= 0 && c.ghost <= 0 && !c.air && Math.hypot(p.x - c.x, p.y - c.y) < p.r + 6) ESCORREGA[p.t] ? c.slip = .35 : sp = Math.min(sp, .5);
   // altura: pontes, rampas, trampolins e voo
   const sm = ((c.prog % T.L) + T.L) % T.L, rp = T.ramps.find(q => sm > q.s && sm < q.s + q.len), base = c.cut === null && Math.abs(s.lane) < T.half + 40 ? T.elev(sm) : 0;
   const onR = !!rp && c.cut === null && Math.abs(s.lane) < T.half, floor = base + (onR ? (sm - rp.s) / rp.len * rp.alt : 0); c.base = base;
@@ -193,6 +206,7 @@ function stepCar(c, dt) {
   c.onR = onR && !c.air;
   if (c.air) { c.vh -= 640 * dt; c.h += c.vh * dt; c.pitch = clamp(c.vh / 420, -.3, .45); if (c.h <= floor) land(); }
   if (c.air) { sp = Math.max(sp, 1); c.slip = 0; }
+  if (c.rain > 0) grip = Math.min(grip, 3.5);
   if (c.slip > 0) grip = 1.8;
   let f = c.vx * Math.cos(c.a) + c.vy * Math.sin(c.a);
   if (c.spin > 0) { const k = Math.exp(-2.4 * dt); c.vx *= k; c.vy *= k; }
@@ -200,14 +214,15 @@ function stepCar(c, dt) {
     c.a += c.steer * (fly ? 3.6 : c.me && !c.end ? nivel().vira : 3.3) * c.ch.curva * (c.me ? clamp(Math.abs(f) / 150, cmd.gas ? .7 : .35, 1) : clamp(f / 150, -1, 1)) * (c.air && !fly ? .35 : 1) * dt;
     const cs = Math.cos(c.a), sn = Math.sin(c.a); f = c.vx * cs + c.vy * sn;
     let l = -c.vx * sn + c.vy * cs;
-    const max = BASE * (c.me ? c.ch.vel : 1) * (c.rocket > 0 ? 1.6 : c.pace * (c.slow > 0 ? .55 : 1) * (c.small > 0 ? .78 : 1)) * sp * (c.glide > 0 && c.air ? 1.25 : 1) * (c.magnet > 0 ? 1.2 : 1) * (c.big > 0 ? 1.06 : 1) * (cmd.sharp ? 1 - .3 * clamp(cmd.sharp - .25, 0, 1) : 1), gas = cmd.gas !== false;
+    const max = BASE * (c.me ? c.ch.vel : 1) * (c.rocket > 0 ? 1.6 : c.pace * (c.slow > 0 ? .55 : 1) * (c.small > 0 ? .78 : 1) * (c.rain > 0 ? .74 : 1)) * (c.fizz > 0 && c.rocket <= 0 ? 1.3 : 1) * sp * (c.glide > 0 && c.air ? 1.25 : 1) * (c.magnet > 0 ? 1.2 : 1) * (c.big > 0 ? 1.06 : 1) * (cmd.sharp ? 1 - .3 * clamp(cmd.sharp - .25, 0, 1) : 1), gas = cmd.gas !== false;
     if (cmd.brake) f = Math.max(-130, f - 760 * dt); else if (!gas) f *= Math.exp(-1.5 * dt); else f += (max - f) * Math.min(1, dt * (f < 0 ? 4 : f > max ? 3.2 : c.rocket > 0 ? 4.5 : 1.9));
     l *= Math.exp(-grip * dt); c.slide = c.air ? 0 : Math.abs(l); c.gas = gas;
     c.vx = cs * f - sn * l; c.vy = sn * f + cs * l;
     if (c.slide > 75 && !(race.tick % 2)) { for (const k of [-1, 1]) race.skids.push([c.x - cs * 17 - sn * 13 * k, c.y - sn * 17 + cs * 13 * k, Math.atan2(c.vy, c.vx), 5, c.h]); }
     if (!s.road && f > 120 && Math.random() < .3) race.parts.push({ x: c.x - cs * 20, y: c.y - sn * 20, vx: -cs * 60 + Math.random() * 60 - 30, vy: -sn * 60 + Math.random() * 60 - 30, r: 3.5, col: '#e8d3a8', t: .4 });
     if (c.rocket > 0) for (let i = 0; i < 2; i++) race.parts.push({ up: c.h + 6, x: c.x - cs * 34, y: c.y - sn * 34, vx: -cs * 160 + Math.random() * 50 - 25, vy: -sn * 160 + Math.random() * 50 - 25, r: 6 + Math.random() * 9, col: ['#ff7a1a', '#ffd23f', '#ff3b1a', '#fff3c4'][Math.floor(Math.random() * 4)], t: atras() ? .2 : .35 });
-    for (const [k, col] of [['slow', '#8fd3ff'], ['small', '#b06cf0'], ['magnet', '#ff5a6a']]) if (c[k] > 0 && !(race.tick % 5)) race.parts.push({ up: c.h + 30, x: c.x + Math.random() * 40 - 20, y: c.y + Math.random() * 40 - 20, vx: 0, vy: 0, r: 4, col, t: .6 });
+    if (c.fizz > 0) race.parts.push({ up: c.h + 6, x: c.x - cs * 30, y: c.y - sn * 30, vx: -cs * 120 + Math.random() * 80 - 40, vy: -sn * 120 + Math.random() * 80 - 40, r: 4 + Math.random() * 7, col: ['#ffffff', '#ffb0d0', '#ff7fb0'][race.tick % 3], t: atras() ? .25 : .45 });
+    for (const [k, col] of [['slow', '#8fd3ff'], ['small', '#b06cf0'], ['magnet', '#ff5a6a'], ['ghost', '#e6ecff']]) if (c[k] > 0 && !(race.tick % 5)) race.parts.push({ up: c.h + 30, x: c.x + Math.random() * 40 - 20, y: c.y + Math.random() * 40 - 20, vx: 0, vy: 0, r: 4, col, t: .6 });
   }
   c.x += c.vx * dt; c.y += c.vy * dt;
   // guardas: das pontes ninguém cai; no fácil, a berma também empurra de volta para a pista
@@ -223,12 +238,12 @@ function stepCar(c, dt) {
     const nx = dx / d, ny = dy / d, vn = (c.vx - ox) * nx + (c.vy - oy) * ny; c.x = px + nx * (r + R); c.y = py + ny * (r + R);
     if (vn < 0) { c.vx -= vn * 1.25 * nx; c.vy -= vn * 1.25 * ny; if (vn < -110 && c.bump <= 0) { c.bump = .3; burst(px + nx * r, py + ny * r, '#fff', 5); if (c.me) { Sound.fx(loud, clamp(-vn / 300, .4, 1)); shake = Math.min(.5, -vn / 600); } } }
   };
-  for (const o of T.solids) {
+  if (c.ghost <= 0) for (const o of T.solids) {
     let px = o.x, py = o.y;
     if (o.x2 !== undefined) { const ex = o.x2 - o.x, ey = o.y2 - o.y, t = clamp(((c.x - o.x) * ex + (c.y - o.y) * ey) / (ex * ex + ey * ey), 0, 1); px += ex * t; py += ey * t; }
     if (Math.abs(px - c.x) < 240 && Math.abs(py - c.y) < 240) wall(px, py, o.r, 0, 0, !/mesa|cozinha/.test(T.def.tema) || /azeitona|tomate|pao/.test(o.t) ? 'choque' : 'loica');
   }
-  if (c.rocket <= 0) for (const m of race.movers) wall(m.x, m.y, m.r, m.vx, m.vy, 'choque', Math.min(m.r * .9, 30)); // num salto passa-se por cima
+  if (c.rocket <= 0 && c.ghost <= 0) for (const m of race.movers) wall(m.x, m.y, m.r, m.vx, m.vy, 'choque', Math.min(m.r * .9, 30)); // num salto passa-se por cima
 
   // fora da mesa?
   const d = T.def, q = 120;
@@ -268,7 +283,7 @@ function stepWorld(dt) {
   if (!dt) return;
   for (const c of r.cars) stepCar(c, dt);
   for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) {
-    const a = r.cars[i], b = r.cars[j]; if (!alive(a) || !alive(b) || Math.abs(a.h - b.h) > 25) continue;
+    const a = r.cars[i], b = r.cars[j]; if (!alive(a) || !alive(b) || Math.abs(a.h - b.h) > 25 || a.ghost > 0 || b.ghost > 0) continue;
     const R = RAIO * (a.size + b.size), dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1; if (d >= R) continue;
     const nx = dx / d, ny = dy / d, W = c => c.ch.peso * (c.rocket > 0 ? 30 : c.big > 0 ? 6 : c.small > 0 ? .4 : 1), ma = W(a), mb = W(b), k = mb / (ma + mb), o = R - d;
     a.x -= nx * o * k; a.y -= ny * o * k; b.x += nx * o * (1 - k); b.y += ny * o * (1 - k);
@@ -280,6 +295,7 @@ function stepWorld(dt) {
     if (b.off > 0) { b.off -= dt; continue; }
     for (const c of r.cars) if (c.got <= 0 && c.rocket <= 0 && !c.end && alive(c) && Math.abs(c.h - b.e) < 60 && Math.hypot(b.x - c.x, b.y - c.y) < 40 * Math.max(1, c.size * .8)) { b.off = 4.5; burst(b.x, b.y, '#ffc531', 9); if (c.me) Sound.fx('apanha'); givePower(c); break; }
   }
+  for (const c of r.cars) if (c.orbs > 0 && alive(c)) for (const o of r.cars) if (o !== c && alive(o) && !o.end && Math.abs(o.h - c.h) < 30 && Math.hypot(o.x - c.x, o.y - c.y) < 78 + RAIO * o.size && o.inv <= 0 && o.spin <= 0) hit(o);
   for (const o of r.oils) { o.t -= dt; o.safe -= dt; for (const c of r.cars) if (alive(c) && !c.end && Math.abs(c.h - o.h) < 15 && (c !== o.own || o.safe < 0) && Math.hypot(o.x - c.x, o.y - c.y) < o.r + 8 && !c.big && c.inv <= 0) { hit(c); o.t = Math.min(o.t, .15); } }
   for (const p of r.peas) { // as ervilhas rolam pela pista fora, curvas incluídas, até apanharem alguém
     p.t -= dt; p.prog += p.v * dt; let best = null, bd = 420;
@@ -358,7 +374,7 @@ function show(id) {
 }
 function toMenu() { paused = false; Sound.music('menu'); Sound.rate(1); $('aviso').textContent = ''; sayT = 0; race = null; Sound.engine(0, 0, false, false); show('titulo'); }
 // As músicas rodam: cada pista que começa leva a seguinte. Recomeçar a mesma pista não muda.
-const MUSICAS = ['corrida', 'quarto', 'ondas'];
+const MUSICAS = ['corrida', 'feira', 'quarto', 'voo', 'ondas'];
 function startTrack() { save.faixa = (save.faixa + 1) % MUSICAS.length; store(); Sound.music(MUSICAS[save.faixa]); start(); }
 function startCup() {
   const me = PERSONAGENS.find(p => p.id === save.quem) || PERSONAGENS[0];
@@ -421,8 +437,8 @@ function pick() {
 function cups(meio) {
   const i = meio ? taca.i : 0, p = circ.pistas[i], d = p.def, nav = $('circuitos'), ol = $('percurso');
   nav.hidden = !!meio; nav.textContent = '';
-  for (const c of CIRCUITOS) { const s = el('li', c === circ ? 'este' : '', c.nome); if (!prontas(c).length) s.append(el('small', '', 'Em breve')); nav.append(s); }
-  $('tacaTitulo').textContent = meio ? 'A seguir' : 'Circuito ' + circ.nome;
+  for (const c of CIRCUITOS) { const s = el('li', c === circ ? 'este' : ''), b = el('button', '', c.nome); b.type = 'button'; b.setAttribute('aria-pressed', c === circ); b.onclick = () => { if (c === circ) return; circ = c; save.circ = c.id; store(); Sound.fx('clique'); cups(); }; s.append(b); nav.append(s); }
+  $('tacaTitulo').textContent = meio ? 'A seguir' : circ.nome;
   $('tacaPontos').textContent = meio ? 'Tens ' + taca.pontos[save.quem] + ' pontos' : save.taca[tacaId(circ)] ? 'O teu melhor: ' + save.taca[tacaId(circ)] + ' pontos' : 'Somas pontos em 5 pistas';
   $('heroi').src = 'img/' + p.img + '.jpg'; $('heroiNome').textContent = p.nome; $('heroiInfo').textContent = 'Pista ' + (i + 1) + ' de ' + circ.pistas.length + ', ' + d.voltas + ' voltas' + (save.rec[recId(d)] ? '. Recorde ' + fmt(save.rec[recId(d)]) : '');
   ol.textContent = '';

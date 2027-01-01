@@ -205,3 +205,69 @@ d=.9; t_=tt(d); save('iman',(np.sin(2*np.pi*np.cumsum(180+260*t_/d)/SR)+.5*np.si
 d=1.0; t_=tt(d); save('despertador',modes(d,[2100,2630,4200],[3,4,7],[1,.8,.3])*(np.sin(2*np.pi*13*t_)>-.2)*np.clip((d-t_)/.3,0,1))
 d=.8; t_=tt(d); save('encolhe',np.sin(2*np.pi*np.cumsum(1500*np.exp(-t_*3.2)+120*np.sin(2*np.pi*9*t_))/SR)*env(d,.01,.4))
 d=.7; save('troca',sweepnoise(d,400,3200)*env(d,.16,.13)+np.roll(sweepnoise(d,3200,400)*env(d,.16,.13),int(.2*SR))+.25*modes(d,[784,1175],[7,7],[1,1]))
+# ---- "feira" (acordeão e ukulele, dó maior) e "voo" (samba-jazz, ré menor) ----
+NT={'C':0,'D':2,'E':4,'F':5,'G':7,'A':9,'B':11}
+def frase(s):
+    t=0; o=[]
+    for w in s.split():
+        n,d=w.split(':'); d=float(d)
+        if n!='r': o.append((t,12*(int(n[-1])+1)+NT[n[0]]+(1 if '#' in n else -1 if 'b' in n else 0),d))
+        t+=d
+    assert abs(t-32)<1e-6,t
+    return o
+AC={'C':(0,[0,4,7]),'F':(5,[0,4,7]),'G':(7,[0,4,7]),'Am':(9,[0,3,7]),'Dm':(2,[0,3,7]),'D7':(2,[0,4,10]),'Dm7':(2,[0,3,10]),'G7':(7,[0,4,10]),'Bb':(10,[0,4,11]),'A7':(9,[1,4,10]),'Gm7':(7,[0,3,10]),'C7':(0,[0,4,10]),'F7+':(5,[0,4,11]),'Em7':(4,[0,3,10])}
+F1=frase('E5:.5 G5:.5 C6:1 B5:.5 A5:.5 G5:1 E5:.5 F5:.5 G5:1 E5:1 r:1 A5:.5 A5:.5 C6:1 A5:.5 F5:.5 A5:1 G5:1.5 E5:.5 G5:1 r:1 C6:.5 B5:.5 A5:1 E5:.5 A5:.5 C6:1 D6:1 A5:.5 F5:.5 D5:1 F5:1 G5:.5 B5:.5 D6:1 B5:.5 A5:.5 G5:.5 F5:.5 E5:.5 D5:.5 C5:1 r:1 G5:1')
+F2=frase('C6:1.5 A5:.5 F5:1 A5:1 G5:1.5 E5:.5 C5:2 B5:1.5 G5:.5 D5:1 G5:1 A5:1 C6:1 E6:2 F6:1 E6:.5 C6:.5 A5:2 G5:.5 A5:.5 G5:.5 E5:.5 C6:2 F#5:1 A5:1 C6:1 D6:1 B5:.5 C6:.5 B5:.5 A5:.5 G5:2')
+V1=frase('r:.5 A5:.5 D6:.5 C6:.5 A5:1 F5:.5 G5:.5 r:.5 G5:.5 B5:.5 A5:.5 G5:1 F5:1 r:.5 A5:.5 D6:.5 C6:.5 A5:.5 C6:.5 D6:1 F6:1.5 E6:.5 D6:2 D6:.5 Bb5:.5 r:.5 D6:.5 F6:1 D6:1 C#6:.5 A5:.5 r:.5 E5:.5 G5:1 A5:1 F5:.5 A5:.5 D6:3 r:4')
+V2=frase('Bb5:1.5 A5:.5 G5:1 D6:1 C6:1.5 Bb5:.5 G5:1 E5:1 A5:1.5 G5:.5 F5:1 C6:1 D6:3 r:1 E6:1.5 D6:.5 Bb5:1 G5:1 A5:1.5 C#6:.5 E6:1 G6:1 F6:1 E6:.5 D6:.5 A5:2 r:1 A5:.5 C#6:.5 E6:.5 G6:.5 A6:1')
+def nova(kind):
+    R=random.Random(4); ev=[]; add=lambda t,c,n,d,v:ev.append((t+R.uniform(-.01,.01),c,n,d*.95,v+R.randint(-6,6)))
+    A,B,KA,KB=(F1,F2,'C C F C Am Dm G C','F C G Am F C D7 G') if kind=='feira' else (V1,V2,'Dm7 G7 Dm7 G7 Bb A7 Dm7 A7','Gm7 C7 F7+ Bb Em7 A7 Dm7 A7')
+    for si,(m,ks) in enumerate([(A,KA),(A,KA),(B,KB),(A,KA)]):
+        b0=si*32
+        for t,n,d in m:
+            if kind=='feira':
+                if si!=2: add(b0+t,0,n,d*.9,100)
+                if si in(1,3): add(b0+t,2,n+12,d*.7,76)
+                if si==2: add(b0+t,1,n,d,106); add(b0+t,0,n-12,d*.9,70)
+                if si==3: add(b0+t,1,n,d*.8,74)
+            else:
+                if si!=2: add(b0+t,0,n,d*.85,104)
+                if si in(1,3): add(b0+t,2,n,d*.7,80)
+                if si==2: add(b0+t,1,n-12,d*.95,106); add(b0+t,2,n,d*.6,64)
+                if si==3: add(b0+t,1,n-12,d*.8,72)
+        for bar,c in enumerate(ks.split()):
+            r,iv=AC[c]; t=b0+bar*4; root=(r+8)%12+28; v=sorted(57+(r+q-9)%12 for q in iv); D=lambda o,n,x: add(t+o,9,n,.1,x)
+            if kind=='feira':
+                for o,q in((0,0),(1,7),(2,0),(3,7 if bar%2 else 4 if 'm' not in c else 3)): add(t+o,5,root+(q if root+q<43 else q-12),.6,108 if o%2==0 else 94)
+                for o in(.5,1,1.5,2.5,3,3.5):
+                    for i,n in enumerate(v+[v[0]+12]): add(t+o+i*.01,6,n+12,.16,88 if o%1 else 66)
+                for n in v: add(t+.5,3,n,.3,62); add(t+2.5,3,n,.3,62)
+                D(0,36,108);D(2,36,100);D(1,39,92);D(3,39,96)
+                for i in range(8): D(i*.5,54 if i%2 else 70,66 if i%2 else 48)
+                if bar==3: D(3.5,76,84)
+                if bar==7: D(2,77,92);D(2.5,76,92);D(3,38,100);D(3.25,38,84);D(3.5,38,108)
+            else:
+                for o,q,d in((0,0,1.4),(1.5,7,.45),(2,7,1.4),(3.5,0,.45)): add(t+o,5,root+(q if root+q<43 else q-12),d,110 if o in(0,2) else 90)
+                for o in((0,1,2.5,3.5) if bar%2==0 else (.5,1.5,2,3)):
+                    for n in v: add(t+o,6,n+(12 if n<57 else 0),.28,80)
+                for n in v: add(t,3,n,3.7,46 if si!=2 else 62)
+                for i in range(8): D(i*.5,42,80 if i%2==0 else 56)
+                for i in range(16): D(i*.25,70,56 if i%4==0 else 36)
+                for o in(0,1.5,2,3.5): D(o,36,104 if o in(0,2) else 84)
+                for o in((0,1,2.5) if bar%2==0 else (.5,1.5,3)): D(o,37,92)
+                for o in((.5,2,3) if bar%2 else (1,1.5,3.5)): D(o,62 if o<2 else 63,70)
+                if bar==7: 
+                    for i,n in enumerate((50,50,48,48,45,45,43,43)): D(2+i*.25,n,84+i*4)
+            if bar==0: D(0,49,88)
+    return ev,128
+for kind,bpm,P2 in(('feira',152,{0:21,1:22,2:72,3:25,5:32,6:24,9:0}),('voo',172,{0:73,1:66,2:11,3:48,5:33,6:4,9:0})):
+    ev,L=nova(kind); x=render(kind,[(t+k*L,c,n,d,v) for k in(0,1) for t,c,n,d,v in ev]+[(t+2*L,c,n,d,v) for t,c,n,d,v in ev if t<4],bpm,P2,{0:100,1:92,2:84,3:70,5:118,6:92,9:110},{0:54,1:78,2:88,3:96,6:36},.35)
+    sec=60/bpm; save(kind,x[int((L*sec-.25)*SR):int((2*L*sec+.25)*SR)],br='128k',af='highpass=f=35,acompressor=threshold=0.18:ratio=2.6:attack=12:release=160:makeup=2,equalizer=f=3200:t=q:w=1:g=1,alimiter=limit=0.9',mono=False); print(kind,'LOOP',L*sec)
+# ---- presentes da 0.6.0 ----
+d=1.1; t_=tt(d); fz=band(noise(d),2500,11000)*env(d,.03,.35)*(.6+.4*np.sin(2*np.pi*31*t_)); pop=modes(d,[520,780],[38,45],[1,.6]); save('gasosa',fz*1.2+pop*1.4+sum(np.roll(modes(d,[900+300*i],[40],[.25]),int((.15+i*.11)*SR))*(t_>.15+i*.11) for i in range(6)))
+d=1.9; t_=tt(d); save('nuvem',band(noise(d),40,170)*env(d,.04,.45)*5+band(noise(d),1800,8000)*env(d,.5,.5)*.45)
+d=1.3; t_=tt(d); ph=2*np.pi*np.cumsum(430+230*np.sin(2*np.pi*.85*t_)+22*np.sin(2*np.pi*6.5*t_))/SR; save('fantasma',(np.sin(ph)+.3*np.sin(2*ph))*np.minimum(1,t_/.15)*np.clip((d-t_)/.5,0,1)+band(noise(d),500,1500)*.25*env(d,.3,.3))
+d=.9; t_=tt(d); save('berlindes',sum(np.roll(modes(d,[2300+190*(i%3),4100+230*(i%2)],[55,80],[1,.6]),int(a*SR))*(t_>=a)*g for i,(a,g) in enumerate([(0,1),(.09,.8),(.15,.9),(.27,.7),(.35,.8),(.46,.5),(.53,.4)])))
+d=.95; t_=tt(d); gate=((t_<.2)|((t_>.28)&(t_<.8))).astype(float); gate=np.convolve(gate,np.ones(700)/700,'same'); save('buzina',band(sum(np.sign(np.sin(2*np.pi*f*t_*(1+.004*np.sin(2*np.pi*24*t_)))) for f in (262,330)),200,2600)*gate)
+d=1.0; t_=tt(d); save('duplo',sum(np.roll(modes(d,[f,2*f,3*f],[6,9,14],[1,.4,.2]),int(i*.085*SR))*(t_>=i*.085) for i,f in enumerate([784,988,1175,1568,1175,1568])))

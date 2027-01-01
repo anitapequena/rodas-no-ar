@@ -73,7 +73,8 @@ h2{font-size:26px;font-weight:900;font-style:italic;letter-spacing:-.02em;line-h
 #tacas>div{width:min(100%,860px);display:grid;gap:14px}
 #tacas .linha{flex-wrap:nowrap}#tacas .bt:not(.sim){color:var(--ink)}
 #circuitos{display:flex;gap:18px;list-style:none;padding:0;overflow-x:auto;touch-action:pan-x;border-bottom:2px solid #ffffff2e}
-#circuitos li{flex:none;padding:4px 0 8px;font-weight:700;color:#aeb6d2;border-bottom:4px solid transparent;margin-bottom:-2px}
+#circuitos li{flex:none;padding:0;font-weight:700;color:#aeb6d2;border-bottom:4px solid transparent;margin-bottom:-2px}
+#circuitos button{all:unset;cursor:pointer;min-height:44px;display:block;line-height:44px;padding:0 4px;-webkit-tap-highlight-color:transparent}#circuitos button:focus-visible{outline:3px solid #fff}
 #circuitos li.este{color:#fff;border-color:var(--gema)}
 #circuitos small{font-size:14px;font-weight:500;margin-left:7px}
 #palco{position:relative;border-radius:20px;overflow:hidden;aspect-ratio:16/10;max-height:58vh;width:100%;border:4px solid var(--gema)}
@@ -211,6 +212,7 @@ h2{font-size:26px;font-weight:900;font-style:italic;letter-spacing:-.02em;line-h
 <script src="lib/three.js"></script><script>progress(0.34)</script>
 <script src="dados.js"></script><script>progress(0.35)</script>
 <script src="track.js"></script><script>progress(0.37)</script>
+<script src="pistas.js"></script><script src="pecas.js"></script>
 <script src="cena.js"></script><script>progress(0.41)</script>
 <script src="game.js"></script>
 </body>
