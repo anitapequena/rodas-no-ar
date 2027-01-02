@@ -283,7 +283,7 @@ function stepCar(c, real) {
   if (!c.air) {
     const p = T.at(sm), go = onL || livro ? c.vx * T.cuts[c.cut].ux + c.vy * T.cuts[c.cut].uy : c.vx * p.tx + c.vy * p.ty;
     if (onR) { c.h = floor; c.pitch = Math.atan2(rampa.alt, rampa.len) * (go < 0 ? -1 : 1); c.vh = Math.max(0, go) * rampa.alt / rampa.len; }
-    else if (c.onR && c.h - floor > 20) { c.air = true; c.vh += 85; if (c.imp) { c.vh = Math.max(c.vh, c.imp); c.glide = 2; c.voa = true; if (c.me) { shake = .3; Sound.fx('foguete', .6); } burst(c.x, c.y, '#fff3c4', 12, 220, c.h); } if (c.me) Sound.fx('salto'); }
+    else if (c.onR && c.h - floor > 20) { c.air = true; c.vh += 85; if (c.imp) { c.vh = Math.max(c.vh, c.imp); c.glide = 2; c.voa = true; if (c.me) { shake = .3; Sound.fx('foguete', .6); } burst(c.x, c.y, '#fff3c4', 12, 220, c.h); if (T.def.pum) { burst(c.x, c.y, '#a8c85a', 16, 190, c.h); burst(c.x, c.y, '#8a6a3a', 8, 130, c.h); if (c.me) { Sound.fx('pum'); say(fala('Puuum!'), 1); } } } if (c.me) Sound.fx('salto'); }
     else { c.h = floor; c.vh = 0; c.pitch = base > 0 ? Math.atan((T.elev(sm + 20) - T.elev(sm - 20)) / 40) * Math.cos(c.a - p.a) : 0; }
     if (!c.air) for (const q of T.springs) if (Math.hypot(q.x - c.x, q.y - c.y) < q.r + 8 && go > 60) { c.air = true; c.vh = 270; c.glide = 1.3; if (c.me) Sound.fx('salto'); burst(c.x, c.y, '#fff', 8); }
   }
@@ -387,7 +387,7 @@ function treme(dt) {
   const r = race, g = T.def.gigante, q = onda(r); if (q < 0) return; const me = r.cars.find(c => c.me);
   if (q < dt && me && !r.demo) { const d = Math.hypot(me.x - g.x, me.y - g.y), v = clamp(1.25 - d / 3200, .35, 1); shake = Math.max(shake, (g.pe ? 1.5 : .45) * v); Sound.fx('queda', v, g.pe ? .45 : .6); Sound.fx('choque', v, g.pe ? .4 : .5); }
   if (r.count > 0) return; const a = (q - dt) * ONDA, b = q * ONDA;
-  for (const c of r.cars) { const d = Math.hypot(c.x - g.x, c.y - g.y); if (c.rem || d < a || d >= b || c.air || c.onR || c.fall > 0 || c.cut !== null || T.zone(c.prog) || T.naTorre(c.prog)) continue; c.air = true; c.vh = (g.pe ? 185 : 105) * clamp(1.2 - d / 4200, .55, 1); c.h += 1; burst(c.x, c.y, g.po || '#ffffff', 8, 150, c.h); }
+  for (const c of r.cars) { const d = Math.hypot(c.x - g.x, c.y - g.y); if (c.rem || d < a || d >= b || d > (g.alcance || 9e9) || c.air || c.onR || c.fall > 0 || c.cut !== null || T.zone(c.prog) || T.naTorre(c.prog)) continue; c.air = true; c.vh = (g.pe ? 185 : 105) * clamp(1.2 - d / 4200, .55, 1); c.h += 1; if (!g.pe) { c.vx *= 1.12; c.vy *= 1.12; } burst(c.x, c.y, g.po || '#ffffff', g.pe ? 8 : 4, 150, c.h); }
 }
 function bicharada(dt) {
   const r = race, me = r.cars.find(c => c.me), ouve = (x, y, n, v, tom) => { if (me && !r.demo && Math.hypot(me.x - x, me.y - y) < 620) Sound.fx(n, v, tom); }; r.cascas = r.cascas || []; r.voos = r.voos || [];
