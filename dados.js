@@ -35,5 +35,13 @@ const PODERES = {
   cola: { nome: 'Azar! Pastilha elástica', faz: 'Ficas colado ao chão: andas devagar', dur: 2.6, som: 'azeite', cor: '#ff6fb5' },
   pneu: { nome: 'Azar! Pneu furado', faz: 'O carro abana e anda mais devagar', dur: 3.5, som: 'queda', cor: '#5b6178' },
   tinta: { nome: 'Azar! Tinta', faz: 'Tapa-te parte do ecrã', dur: 3.5, som: 'encolhe', cor: '#4b2a86' },
+  // o que os bichos do Mundo Selvagem fazem a quem se chega perto
+  banana: { nome: 'Azar! Casca de banana', faz: 'Os macacos atiram bananas: desvia-te, ou rodopias', dur: 0, som: 'piao', cor: '#ffd23f' },
+  cobra: { nome: 'Azar! Dentada de cobra', faz: 'Fura-te um pneu: o carro abana e anda mais devagar', dur: 3.2, som: 'queda', cor: '#8fdc4a' },
+  croco: { nome: 'Azar! Dentada de crocodilo', faz: 'Agarra-te o para-choques: ficas lento', dur: 1.8, som: 'choque', cor: '#5a9a4a' },
+  rugido: { nome: 'Azar! Rugido de leão', faz: 'Ficas a tremer de susto: andas mais devagar', dur: 1.6, som: 'fantasma', cor: '#f0b44a' },
+  banho: { nome: 'Azar! Banho de elefante', faz: 'Esguicham-te água: o carro escorrega', dur: 2.4, som: 'nuvem', cor: '#7fd0f0' },
+  tubarao: { nome: 'Azar! Susto de tubarão', faz: 'Dá-te um encontrão: o carro anda à roda', dur: 0, som: 'piao', cor: '#8fb8d8' },
   tonto: { nome: 'Azar! Pião', faz: 'O carro anda à roda', dur: 0, som: 'piao', cor: '#b06cf0' },
 };
+const BICHADAS = ['cobra', 'banana', 'croco', 'rugido', 'banho', 'tubarao'];

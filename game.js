@@ -45,6 +45,7 @@ function newRace(demo) {
     }),
     boxes: T.def.caixas.flatMap((f, n) => [-50, 0, 50].map((l, i) => ({ ...T.at(f * T.L, l), off: 0, pop: 0, rel: relogio && n % 2 === 0 && i === (n / 2 + 1) % 3 }))),
     tempo: relogio ? volta * 1.06 + 4 : null, volta, mais: 0,
+    bichos: T.bichos.map((_, i) => ({ esp: 1 + i * .7, arma: 0, gesto: 0, alvo: 0 })),
     movers: T.movers.map(m => { if (m.orbita) return { ...m, x: 0, y: 0, vx: 0, vy: 0, roll: 0, a: 0 }; const dx = m.b[0] - m.a[0], dy = m.b[1] - m.a[1], len = Math.hypot(dx, dy); return { ...m, len, ux: dx / len, uy: dy / len, x: m.a[0], y: m.a[1], vx: 0, vy: 0, roll: 0 }; }),
     ants: Array.from({ length: T.def.formigas ? T.def.formigas.n : 0 }, (_, i) => ({ k: i / T.def.formigas.n, x: 0, y: 0, a: 0, hop: 0, jump: 0 })),
   };
@@ -115,7 +116,8 @@ function azar(c) {
 }
 function salvou(c) { c.shield = 0; burst(c.x, c.y, '#9be3ff', 12); if (c.me) { Sound.fx('bolha'); say(fala('A bolha salvou-te!'), 1.2); } }
 function aplicaAzar(c, k) {
-  const D = PODERES[k].dur; if (k === 'cola') c.goo = D; if (k === 'pneu') c.flat = D; if (k === 'tinta') c.ink = D; if (k === 'tonto') { c.spin = .95; c.inv = Math.max(c.inv, 1.3); }
+  const D = PODERES[k].dur; if (k === 'cola') c.goo = D; if (k === 'pneu') c.flat = D; if (k === 'tinta') c.ink = D; if (k === 'tonto' || k === 'banana' || k === 'tubarao') { c.spin = .95 * (k === 'tonto' ? 1 : TOMBO); c.inv = Math.max(c.inv, c.spin + 1); }
+  if (BICHADAS.includes(k)) { c.inv = Math.max(c.inv, 1.4); if (k === 'cobra') c.flat = D; if (k === 'croco' || k === 'rugido') c.slow = D; if (k === 'banho') c.rain = D; }
   burst(c.x, c.y, PODERES[k].cor, 14); if (c.me) { c.pw = { k, t: Math.max(3, D), max: Math.max(3, D) }; c.pega = { k, t: 1.2 }; Sound.fx(PODERES[k].som); say(PODERES[k].nome, 1.2); shake = .3; }
 }
 function maisTempo(c) { race.tempo += 5; race.mais = 1; c.got = .3; c.pega = { k: 'relogio', t: 1.2 }; Sound.fx(PODERES.relogio.som); say(fala('+5 segundos!'), 1); }
@@ -204,10 +206,10 @@ function think(c, dt) {
   let lane = Math.sin(race.t * .55 + c.seed) * nivel().erra;
   // desvia-se do que está à frente
   const cs = Math.cos(c.a), sn = Math.sin(c.a);
-  for (const o of [...race.movers, ...race.oils, ...T.pocas]) {
+  for (const o of [...race.movers, ...race.oils, ...T.pocas, ...(race.cascas || [])]) {
     if (o.salto || T.castelo && o.ux !== undefined && Math.abs(c.base - (o.e || 0)) > 90) continue; // as armadilhas dos saltos passam-se pelo ar
     const dx = o.x - c.x, dy = o.y - c.y, f = dx * cs + dy * sn, l = -dx * sn + dy * cs;
-    if (f > 0 && f < 230 && Math.abs(l) < o.r + 30) { const here = T.project(o.x, o.y, c.prog, 40, 320).lane; lane = here > 0 ? here - o.r - 42 : here + o.r + 42; }
+    if (f > 0 && f < 230 && Math.abs(o.h === undefined ? 0 : o.h - c.h) < 60 && Math.abs(l) < (o.r || 24) + 30) { const here = T.project(o.x, o.y, c.prog, 40, 320).lane; lane = here > 0 ? here - (o.r || 24) - 42 : here + (o.r || 24) + 42; }
   }
   for (const t of T.tapetes) { const d = (((t.s - c.prog) % T.L) + T.L) % T.L; if (Math.abs(t.lane) > 5 && (d < 260 || d > T.L - t.len)) lane = t.v > 0 ? t.lane : -t.lane; }
   const tgt = route(c, look, clamp(lane, -62, 62), false), d = angDiff(Math.atan2(tgt.y - c.y, tgt.x - c.x), c.a);
@@ -315,8 +317,8 @@ function stepCar(c, dt) {
   c.x += c.vx * dt; c.y += c.vy * dt;
   if (rp && rp.grande && !onP && !c.air && c.cut === null && s.dist < T.half + 34) { const p = T.at(sm), e = Math.sign(s.lane), o = T.half + 34 - s.dist; c.x -= p.ty * e * o; c.y += p.tx * e * o; }
   // guardas: das pontes ninguém cai
-  const d0 = T.def; if (c.cut === null && c.fall <= 0 && (c.h - base < 45 || T.zone(sm) || d0.guardas || onP && rp.grande || T.castelo && T.dentro(sm))) {
-    const zona = T.zone(sm), presa = base > 10 || onP && rp.grande || !!zona || !!T.castelo && T.dentro(sm), q = presa || d0.guardas ? T.half - 22 : 1e9;
+  const d0 = T.def, tor = T.naTorre(sm); if (c.cut === null && c.fall <= 0 && (c.h - base < 45 || tor || T.zone(sm) || d0.guardas || onP && rp.grande || T.castelo && T.dentro(sm))) {
+    const zona = T.zone(sm), presa = base > 10 || tor || onP && rp.grande || !!zona || !!T.castelo && T.dentro(sm), q = presa || d0.guardas ? T.half - 22 : 1e9;
     if (q < 1e9) { const m = T.project(c.x, c.y, c.prog); const porta = !presa && T.cuts.some(k => { const d = sm - k.sIn; return d > -280 && d < 280 && m.lane * Math.sign(angDiff(Math.atan2(k.uy, k.ux), T.at(k.sIn).a)) > 0; }); if (!porta && Math.abs(m.lane) > q && m.dist < T.half + 130) { const p = T.at(m.prog), e = Math.sign(m.lane), o = Math.abs(m.lane) - q, k = 1; c.x += p.ty * e * o * k; c.y -= p.tx * e * o * k; const l = (-c.vx * p.ty + c.vy * p.tx) * e; if (l > 0) { c.vx += p.ty * e * l * k; c.vy -= p.tx * e * l * k; } } }
   }
 
@@ -372,6 +374,34 @@ function jorros(dt) {
   }
   r.jatos = r.jatos.filter(j => j.t > 0);
 }
+// Mundo Selvagem: bichos que mordem, atiram bananas, esguicham água ou rugem. Dão sempre sinal antes, para haver tempo de fugir.
+function atinge(c, k) {
+  if (Multi.segue() || !alive(c) || c.end || c.inv > 0 || c.spin > 0 || c.ghost > 0 || c.rocket > 0 || c.big > 0 || c.carpet > 0 || race.t < (c.descanso || 0)) return; c.descanso = race.t + 9; // depois de um susto, nove segundos de descanso
+  if (c.shield > 0) { Multi.diz(['salvo', qual(c)]); c.inv = 1; return salvou(c); } Multi.diz(['azar', qual(c), k]); aplicaAzar(c, k);
+}
+function bicharada(dt) {
+  const r = race, me = r.cars.find(c => c.me), ouve = (x, y, n, v, tom) => { if (me && !r.demo && Math.hypot(me.x - x, me.y - y) < 620) Sound.fx(n, v, tom); }; r.cascas = r.cascas || []; r.voos = r.voos || [];
+  for (const m of r.movers) { const k = PECAS.MORDE[m.t]; if (k) for (const c of r.cars) if (Math.abs(c.h - (m.e || 0)) < 34 && Math.hypot(c.x - m.x, c.y - m.y) < m.r + RAIO * c.size + 7) atinge(c, k); }
+  T.bichos.forEach((b, i) => {
+    const s = r.bichos[i]; s.gesto = Math.max(0, s.gesto - dt); if (r.count > 0) return; const k = PECAS.ATIRA[b.t], longe = k === 'rugido' ? 300 : 560;
+    if (s.arma > 0) { // já deu sinal: agora é a sério
+      if ((s.arma -= dt) > 0) return; s.esp = 3.4 + (i % 3) * .5; s.gesto = .5;
+      if (k === 'rugido') { ouve(b.x, b.y, 'fantasma', 1, .5); for (let j = 0; j < 22; j++) { const a = j / 22 * TAU; r.parts.push({ up: b.e + 26, x: b.x, y: b.y, vx: Math.cos(a) * 480, vy: Math.sin(a) * 480, r: 7, col: j % 2 ? '#ffd27a' : '#fff3d0', t: .55 }); } for (const c of r.cars) if (Math.hypot(c.x - b.x, c.y - b.y) < 270 && Math.abs(c.h - b.e) < 90) atinge(c, k); return; }
+      const c = r.cars[s.alvo]; if (!c) return; const V = k === 'banho' ? .5 : .8, p = T.at(c.prog + Math.hypot(c.vx, c.vy) * V * .92, clamp(T.project(c.x, c.y, c.prog).lane + Math.sin(r.tick) * 26, -72, 72));
+      r.voos.push({ k, x0: b.x, y0: b.y, h0: b.e + 62, x1: p.x, y1: p.y, h1: p.e + T.subida(c.prog), t: 0, V }); ouve(b.x, b.y, k === 'banho' ? 'azeite' : 'salto', .8); return;
+    }
+    if ((s.esp -= dt) > 0) return; let bd = longe, alvo = -1; r.cars.forEach((c, j) => { const d = Math.hypot(c.x - b.x, c.y - b.y), f = (b.x - c.x) * Math.cos(c.a) + (b.y - c.y) * Math.sin(c.a); if (alive(c) && !c.end && !c.air && Math.abs(c.h - b.e) < 90 && d < bd && (k === 'rugido' || f > -60)) { bd = d; alvo = j; } });
+    if (alvo >= 0) { s.alvo = alvo; s.arma = s.gesto = k === 'rugido' ? .7 : .45; if (k === 'rugido') ouve(b.x, b.y, 'motor', .5, .6); }
+  });
+  for (const v of r.voos) {
+    v.t += dt; const u = Math.min(1, v.t / v.V); v.x = lerp(v.x0, v.x1, u); v.y = lerp(v.y0, v.y1, u); v.h = lerp(v.h0, v.h1, u) + Math.sin(u * Math.PI) * (v.k === 'banho' ? 30 : 90);
+    if (v.k === 'banho') for (let i = 0; i < 3; i++) r.parts.push({ up: v.h, x: v.x + Math.random() * 20 - 10, y: v.y + Math.random() * 20 - 10, vx: Math.random() * 40 - 20, vy: Math.random() * 40 - 20, r: 5 + Math.random() * 7, col: ['#7fd0f0', '#bfeaff', '#4fb0e0'][i], t: .35 });
+    if (u > .7) for (const c of r.cars) if (!v.fim && Math.abs(c.h - v.h) < 46 && Math.hypot(c.x - v.x, c.y - v.y) < 34) { v.fim = true; burst(v.x, v.y, PODERES[v.k].cor, 10, 160, v.h); atinge(c, v.k); }
+    if (u >= 1 && !v.fim) { v.fim = true; if (v.k === 'banana') r.cascas.push({ x: v.x1, y: v.y1, h: v.h1, a: v.t * 99, t: 6 }); else burst(v.x, v.y, '#9be0ff', 14, 170, v.h1); }
+  }
+  r.voos = r.voos.filter(v => !v.fim);
+  for (const q of r.cascas) { q.t -= dt; for (const c of r.cars) if (q.t > 0 && alive(c) && Math.abs(c.h - q.h) < 16 && Math.hypot(c.x - q.x, c.y - q.y) < 30) { if (c.inv <= 0) q.t = 0; atinge(c, 'banana'); } } r.cascas = r.cascas.filter(q => q.t > 0).slice(-12);
+}
 function stepWorld(dt) {
   const r = race; r.t += r.count > 0 ? 0 : dt; r.tick = (r.tick || 0) + 1; r.clock = (r.clock || 0) + dt;
   if (r.count > 0 && !(Multi.on && Multi.espera)) { r.count -= dt; const n = Math.ceil(r.count); if (n < r.beep) { r.beep = n; if (n > 0 && n < 4) { Sound.fx('conta'); say(String(n), .8); } if (n <= 0) { Sound.fx('ja'); say(fala('Já!'), .9); $('dicas').hidden = true; } } }
@@ -387,7 +417,7 @@ function stepWorld(dt) {
     for (const c of r.cars) if (a.jump <= 0 && alive(c) && c.h < 15 && Math.hypot(c.x - a.x, c.y - a.y) < 30) { a.jump = .6; if (!c.big && c.rocket <= 0) { c.vx *= .75; c.vy *= .75; } }
   }
   if (!dt) return;
-  jorros(dt);
+  jorros(dt); bicharada(dt);
   if (r.tempo !== null && r.count <= 0 && !r.done) {
     const a = Math.ceil(r.tempo); r.tempo -= dt; r.mais = Math.max(0, r.mais - dt); const b = Math.ceil(r.tempo); if (b < a && b > 0 && b <= 10) Sound.fx('conta', b <= 5 ? 1 : .5);
     if (r.tempo <= 0) { r.tempo = 0; acabou(); }
@@ -471,7 +501,7 @@ let shown = null;
 function hud() {
   const me = race.cars.find(c => c.me); if (!me) return;
   $('pos').textContent = ordinal((me.end && !Multi.on ? race.pos + 1 : rank().indexOf(me) + 1)); $('volta').textContent = clamp(me.lap + 1, 1, T.def.voltas) + '/' + T.def.voltas;
-  const w = me.pw, b = $('poder'); if (shown !== (w ? w.k : null)) { shown = w ? w.k : null; b.hidden = !w; if (w) { b.classList.toggle('azar', w.k in AZARES); b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; const g = $('poderCv').getContext('2d'); g.clearRect(0, 0, 192, 192); g.drawImage(View.icon(w.k), 0, 0); $('poderTit').textContent = PODERES[w.k].nome; $('poderNome').textContent = w.txt || PODERES[w.k].faz; } }
+  const w = me.pw, b = $('poder'); if (shown !== (w ? w.k : null)) { shown = w ? w.k : null; b.hidden = !w; if (w) { b.classList.toggle('azar', w.k in AZARES || BICHADAS.includes(w.k)); b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; const g = $('poderCv').getContext('2d'); g.clearRect(0, 0, 192, 192); g.drawImage(View.icon(w.k), 0, 0); $('poderTit').textContent = PODERES[w.k].nome; $('poderNome').textContent = w.txt || PODERES[w.k].faz; } }
   if (w) b.style.setProperty('--v', clamp(w.t / w.max, 0, 1));
   const rel = race.tempo !== null, e = $('tempo'); if (e.hidden === rel) { e.hidden = !rel; document.body.classList.toggle('relogio', rel); }
   if (rel) { const s = Math.ceil(race.tempo), x = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); if (e.textContent !== x) e.textContent = x; e.className = race.mais > 0 ? 'mais' : s <= 10 ? 'pouco' : ''; }
@@ -593,6 +623,7 @@ function presentes() {
     ['Só para quem vai em primeiro', 'Quem vai à frente recebe coisas mais fracas, para os outros o poderem apanhar.', ['confetes']],
     ['Atrapalham os outros', '', ['patos', 'azeite', 'ervilhas', 'berlindes', 'buzina', 'despertador', 'pocao', 'nuvem', 'gelo']],
     ['Azares', 'Só nos níveis normal e avançado. A bolha protege-te.', Object.keys(AZARES)],
+    ['Bichos do Mundo Selvagem', 'Vivem nas pistas desse circuito. A bolha protege-te.', BICHADAS],
     ['Caixas azuis', 'Só no nível avançado, que é contra o relógio.', ['relogio']]]) {
     w.append(el('h3', '', fala(t))); if (n) w.append(el('p', 'nota', fala(n))); const ul = el('ul'); w.append(ul);
     for (const k of ks) { const li = el('li'), c = el('canvas'), d = el('div'); c.width = c.height = 120; c.getContext('2d').drawImage(View.icon(k), 0, 0, 120, 120); d.append(el('b', '', PODERES[k].nome.replace(/^[^!]+! /, '').replace('!', '')), el('span', '', PODERES[k].faz)); li.append(c, d); ul.append(li); }

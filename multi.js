@@ -124,7 +124,7 @@ const Multi = (() => {
   const ACOES = { // o que o mestre decidiu, repetido aqui
     caixa: (b, i) => { const q = race.boxes[b], c = carro(i); if (q && c) apanha(q, c); },
     poder: (i, k, par) => { const c = carro(i); if (c && k in PODERES) { c.marca = race.clock; applyPower(c, k, par); } },
-    azar: (i, k) => { const c = carro(i); if (c && k in AZARES) { c.marca = race.clock; aplicaAzar(c, k); } },
+    azar: (i, k) => { const c = carro(i); if (c && (k in AZARES || BICHADAS.includes(k))) { c.marca = race.clock; aplicaAzar(c, k); } },
     salvo: i => { const c = carro(i); if (c) salvou(c); },
     hit: (i, a, como, bolha) => { const c = carro(i), o = carro(a); if (!c) return; c.marca = race.clock; c.shield = bolha ? 1 : 0; derruba(c, o, como); const perto = l => l.reduce((m, q) => !m || Math.hypot(q.x - c.x, q.y - c.y) < Math.hypot(m.x - c.x, m.y - c.y) ? q : m, null), t = como === 'ervilhas' ? perto(race.peas) : como === 'pato' || como === 'azeite' ? perto(race.oils.filter(q => !!q.pato === (como === 'pato'))) : null; if (t && Math.hypot(t.x - c.x, t.y - c.y) < 260) t.t = Math.min(t.t, como === 'ervilhas' ? 0 : .15); },
     dano: (i, ch, t, k, txt, bolha) => { const c = carro(i); if (c && ['rain', 'ice', 'slow', 'small'].includes(ch)) { c.marca = race.clock; c.shield = bolha ? 1 : 0; magoa(c, ch, t, k, texto(txt, 60)); } },

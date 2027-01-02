@@ -50,6 +50,9 @@ function buildTrack(def) {
   pts.forEach((p, i) => { const a = pts[(i + N - 1) % N], b = pts[(i + 1) % N], h = Math.hypot(b.x - a.x, b.y - a.y); p.tx = (b.x - a.x) / h; p.ty = (b.y - a.y) / h; });
   const T = { def, L, N, step, pts, half: def.half, mapa };
   const mod = (a, b) => ((a % b) + b) % b;
+  // torre: um troço que sobe às voltas, sempre por cima de si próprio, e acaba num salto. a e b são frações da volta; x, y e r dizem onde está o tronco
+  const to = T.torre = def.torre ? { ...def.torre, s0: def.torre.a * L, s1: def.torre.b * L } : null;
+  T.naTorre = prog => { if (!to) return false; const s = mod(prog, L); return s >= to.s0 && s <= to.s1; };
   T.at = (prog, lane = 0) => {
     const f = mod(prog, L) / step, i = Math.floor(f) % N, u = f - Math.floor(f), p = pts[i], q = pts[(i + 1) % N];
     return { x: p.x + (q.x - p.x) * u - p.ty * lane, y: p.y + (q.y - p.y) * u + p.tx * lane, a: Math.atan2(p.ty, p.tx), tx: p.tx, ty: p.ty, e: p.e || 0 };
@@ -69,7 +72,7 @@ function buildTrack(def) {
   for (let i = 0; i < N; i += q4) for (let j = i + far; j < N && N - j + i > far; j += q4) {
     const a = pts[i], b = pts[(i + q4) % N], c = pts[j], e = pts[(j + q4) % N], X = (b.x - a.x) * (e.y - c.y) - (b.y - a.y) * (e.x - c.x); if (!X) continue;
     const u = ((c.x - a.x) * (e.y - c.y) - (c.y - a.y) * (e.x - c.x)) / X, v = ((c.x - a.x) * (b.y - a.y) - (c.y - a.y) * (b.x - a.x)) / X;
-    if (u < 0 || u >= 1 || v < 0 || v >= 1) continue;
+    if (u < 0 || u >= 1 || v < 0 || v >= 1 || T.naTorre((i + u * q4) * step) || T.naTorre((j + v * q4) * step)) continue;
     const up = (def.sobre || [])[T.bridges.length] || 0, s1 = (i + u * q4) * step, s2 = (j + v * q4) * step, cs = Math.abs(a.tx * c.tx + a.ty * c.ty), sn = Math.sqrt(1 - cs * cs);
     T.bridges.push({ s: up ? s2 : s1, under: up ? s1 : s2, x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, flat: def.half * (1 + cs) / sn + 30, sub: 400, alt: 122 });
   }
@@ -81,7 +84,7 @@ function buildTrack(def) {
     if (c.andar) T.bridges = T.bridges.filter(o => { const d = mod(o.s - q + L / 2, L) - L / 2; if (o.colina || Math.abs(d) > c.flat) return true; b.cruz.push({ x: o.x, y: o.y, s: q + d, under: o.under }); return false; });
     b.cruz.sort((m, n) => m.s - n.s); T.bridges.push(b);
   }
-  T.elev = prog => { let h = 0; for (const b of T.bridges) { let d = Math.abs(mod(prog - b.s + L / 2, L) - L / 2) - b.flat; if (d < 0) d = 0; if (d < b.sub) { const k = 1 - d / b.sub; h = Math.max(h, b.alt * k * k * (3 - 2 * k)); } } return h; };
+  T.elev = prog => { let h = 0; if (T.naTorre(prog)) { const d = mod(prog, L) - to.s0, k = to.alt / (to.s1 - to.s0 - 150); return d < 300 ? k * d * d / 600 : k * (d - 150); } for (const b of T.bridges) { let d = Math.abs(mod(prog - b.s + L / 2, L) - L / 2) - b.flat; if (d < 0) d = 0; if (d < b.sub) { const k = 1 - d / b.sub; h = Math.max(h, b.alt * k * k * (3 - 2 * k)); } } return h; };
   pts.forEach((p, i) => { p.e = T.elev(i * step); });
   // pilares dos dois lados da ponte, fora da pista de baixo
   const pil = [];
@@ -127,7 +130,8 @@ function buildTrack(def) {
   T.solids = [...def.solidos, ...pil];
   T.ramps = [...def.rampas.map(f => ({ s: f * L, len: 120, alt: def.altura || 42 })), ...(def.lombas || []).map(f => ({ s: f * L, len: 86, alt: 23, lomba: true })),
     // saltos grandes: uma subida comprida que acaba de repente; imp é o empurrão no fim. atras conta a partir da meta
-    ...(def.saltos || []).map(q => ({ s: q.atras ? L - q.atras : q.f * L, len: q.len, alt: q.alt, imp: q.imp || 0, grande: true }))];
+    ...(def.saltos || []).map(q => ({ s: q.atras ? L - q.atras : q.f * L, len: q.len, alt: q.alt, imp: q.imp || 0, grande: true })),
+    ...(to ? [{ s: to.s1 - 400, len: 400, alt: 56, imp: to.imp || 330, grande: true, torre: true }] : [])];
   T.subida = prog => { const s = mod(prog, L), q = T.ramps.find(o => o.grande && s >= o.s && s <= o.s + o.len); return q ? (s - q.s) / q.len * q.alt : 0; };
   // tapetes: troços que empurram o carro para a frente (v > 0) ou para trás; lane e larg dizem que parte da pista ocupam
   T.tapetes = (def.tapetes || []).map(t => ({ ...t, s: t.f * L }));
@@ -135,6 +139,8 @@ function buildTrack(def) {
   T.springs = def.molas.map(m => ({ ...T.at(m.f * L, m.lane), r: 42 }));
   T.pocas = def.pocas.map(p => { const q = T.at(p.f * L, p.lane); return { ...p, x: q.x, y: q.y }; });
   T.movers = def.moveis.map(m => { if (m.orbita) return m; const a = T.at(m.f * L, m.de), b = T.at(m.f * L, m.ate); return { ...m, a: [a.x, a.y], b: [b.x, b.y], ...(m.alto ? { e: a.e } : {}) }; });
+  // bichos à beira da pista que atiram coisas ou rugem (ver bicharada, em game.js)
+  T.bichos = (def.bichos || []).map(b => ({ ...T.at(b.f * L, b.lane), t: b.t, r: b.r || 46, lado: Math.sign(b.lane) })); for (const b of T.bichos) if (b.e < 30) T.solids.push({ t: 'nada', x: b.x, y: b.y, r: b.r });
   // degraus: os troços inclinados de uma colina com escada
   T.escada = prog => T.bridges.some(b => { if (!b.escada) return false; const d = Math.abs(mod(prog - b.s + L / 2, L) - L / 2) - b.flat; return d > 12 && d < b.sub - 12; });
   T.cuts = def.atalhos.map(c => {

@@ -1,5 +1,6 @@
 'use strict';
 // Cenários e objetos do circuito Férias de verão. As pistas com "mar" passam-se debaixo de água.
+PECAS.MORDE = {}; PECAS.ATIRA = {}; PECAS.JEITO = {}; // bichos que mordem, que atiram coisas e como se mexem (selvagem-pecas.js)
 PECAS.JORRO = new Set(['polvito']); // quem atira tinta aos carros (ver jorros, em game.js)
 OFICINA.junta({
   temas: {

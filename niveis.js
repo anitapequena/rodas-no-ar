@@ -13,7 +13,7 @@ function variante(def, nivel) {
 }
 function alivia(def) { // metade dos obstáculos, e mais devagar
   const par = (_, i) => i % 2 === 0;
-  return { ...def, moveis: def.moveis.filter((m, i) => m.orbita ? m.t === 'comboio' || m.t === 'vagao' || par(m, i) : par(m, i)).map(m => ({ ...m, per: m.per * 1.3 })), pocas: def.pocas.filter(par), lombas: (def.lombas || []).filter(par), tapetes: (def.tapetes || []).filter(t => t.v > 0) };
+  return { ...def, moveis: def.moveis.filter((m, i) => m.orbita ? m.t === 'comboio' || m.t === 'vagao' || par(m, i) : par(m, i)).map(m => ({ ...m, per: m.per * 1.3 })), pocas: def.pocas.filter(par), ...(def.bichos ? { bichos: def.bichos.filter(par) } : {}), lombas: (def.lombas || []).filter(par), tapetes: (def.tapetes || []).filter(t => t.v > 0) };
 }
 function aperta(def) { // experimenta com 3, 2, 1 e 0 curvas novas e fica com a pista que tem mais curvas e saltos
   let melhor = null, bv = -1;
@@ -25,7 +25,7 @@ function monta(def, max) {
   const dobra = (T, a, l) => { let m = 0; for (let i = 0; i < l; i += 30) { const p = T.at(a + i), q = T.at(a + i + 60); m = Math.max(m, Math.acos(Math.min(1, p.tx * q.tx + p.ty * q.ty)) / 60); } return m; };
   const chao = (T, a, b) => { for (let q = a; q <= b; q += 40) if (T.elev(q) > 0) return false; return true; };
   // o que já ocupa cada troço: [posição, folga antes, folga depois]
-  const ocupa = (T, rijo) => { const o = []; for (const z of T.zones) o.push([z.s, 160, z.len + 160]); for (const r of T.ramps) if (r.grande) o.push([r.s, 330, r.len + 800]); if (!rijo) for (const r of T.ramps) if (!r.grande) o.push([r.s, 200, r.lomba ? 220 : pulo]); if (T.castelo) o.push([T.castelo.s0, 260, T.castelo.s1 - T.castelo.s0 + 200]); for (const c of T.cuts) o.push([c.sIn, 300, 260], [c.sOut, 260, 220]); if (!rijo) for (const t of T.tapetes) o.push([t.s, 90, t.len + 60]); T.def.molas.forEach(m => o.push([m.f * T.L, 90, 500])); return o; };
+  const ocupa = (T, rijo) => { const o = []; for (const z of T.zones) o.push([z.s, 160, z.len + 160]); for (const r of T.ramps) if (r.grande) o.push([r.s, 330, r.len + 800]); if (!rijo) for (const r of T.ramps) if (!r.grande) o.push([r.s, 200, r.lomba ? 220 : pulo]); if (T.torre) o.push([T.torre.s0, 260, T.torre.s1 - T.torre.s0 + 900]); if (T.castelo) o.push([T.castelo.s0, 260, T.castelo.s1 - T.castelo.s0 + 200]); for (const c of T.cuts) o.push([c.sIn, 300, 260], [c.sOut, 260, 220]); if (!rijo) for (const t of T.tapetes) o.push([t.s, 90, t.len + 60]); T.def.molas.forEach(m => o.push([m.f * T.L, 90, 500])); return o; };
   const livre = (T, o, q, antes, depois) => q > 480 && q + depois < T.L - 250 && !o.some(([p, b, a]) => { const e = ((q - p + T.L / 2) % T.L + T.L) % T.L - T.L / 2; return e > -(depois + b) && e < a + antes; });
   // curvas em S nos troços mais direitos; as rampas, lombas e tapetes que lá estavam mudam de sítio
   const curvas = []; if (!def.paredes && !def.castelo) {
@@ -39,7 +39,7 @@ function monta(def, max) {
     }
   }
   const fica = f => !curvas.some(([c, len]) => { const s = (f - c) * L; return s > -230 && s < len + 120; }), rampas = def.rampas.filter(fica), lombas = (def.lombas || []).filter(fica), tapetes = (def.tapetes || []).filter(t => fica(t.f));
-  const M = buildTrack({ ...def, curvas }).mapa, mf = l => (l || []).map(m => ({ ...m, f: M(m.f) })), d = { ...def, curvas, altura: cru ? 42 : 48, rampas: rampas.map(M), lombas: lombas.map(M), ...(def.arcos ? { arcos: mf(def.arcos.filter(a => fica(a.f))) } : {}), caixas: def.caixas.map(M), moveis: def.moveis.map(m => m.orbita ? { ...m, per: m.per * .85 } : { ...m, f: M(m.f), per: m.per * .82 }), pocas: mf(def.pocas), molas: mf(def.molas), tapetes: mf(tapetes), zonas: mf(def.zonas), colinas: mf(def.colinas), ...(def.cabos ? { cabos: def.cabos.map(c => c.map(M)) } : {}), saltos: (def.saltos || []).map(q => q.atras ? q : { ...q, f: M(q.f) }) };
+  const M = buildTrack({ ...def, curvas }).mapa, mf = l => (l || []).map(m => ({ ...m, f: M(m.f) })), d = { ...def, curvas, altura: cru ? 42 : 48, rampas: rampas.map(M), lombas: lombas.map(M), ...(def.arcos ? { arcos: mf(def.arcos.filter(a => fica(a.f))) } : {}), caixas: def.caixas.map(M), moveis: def.moveis.map(m => m.orbita ? { ...m, per: m.per * .85 } : { ...m, f: M(m.f), per: m.per * .82 }), pocas: mf(def.pocas), molas: mf(def.molas), tapetes: mf(tapetes), zonas: mf(def.zonas), colinas: mf(def.colinas), ...(def.cabos ? { cabos: def.cabos.map(c => c.map(M)) } : {}), ...(def.torre ? { torre: { ...def.torre, a: M(def.torre.a), b: M(def.torre.b) } } : {}), ...(def.bichos ? { bichos: mf(def.bichos) } : {}), saltos: (def.saltos || []).map(q => q.atras ? q : { ...q, f: M(q.f) }) };
   // o que ficou no caminho das curvas novas sai
   if (curvas.length) { const T = buildTrack(d); d.solidos = def.solidos.filter(o => { const n = o.x2 === undefined ? 0 : 8; for (let i = 0; i <= n; i++) { const x = n ? o.x + (o.x2 - o.x) * i / n : o.x, y = n ? o.y + (o.y2 - o.y) * i / n : o.y; if (T.pts.some(p => Math.hypot(p.x - x, p.y - y) < def.half + o.r + 18)) return false; } return true; }); }
   const T = buildTrack(d), o = ocupa(T), N = T.L, R = (s => () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648)(def.id.length * 977 + def.w);
