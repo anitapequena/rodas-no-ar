@@ -381,6 +381,14 @@ function atinge(c, k) {
   if (Multi.segue() || !alive(c) || c.end || c.inv > 0 || c.spin > 0 || c.ghost > 0 || c.rocket > 0 || c.big > 0 || c.carpet > 0 || race.t < (c.descanso || 0)) return; c.descanso = race.t + 9; // depois de um susto, nove segundos de descanso
   if (c.shield > 0) { Multi.diz(['salvo', qual(c)]); c.inv = 1; return salvou(c); } Multi.diz(['azar', qual(c), k]); aplicaAzar(c, k);
 }
+// Gigante (ou coração) que faz tremer a pista: a onda sai do pé e, por onde passa, os carros dão um pulo. Segue o relógio da corrida, igual em todos os aparelhos.
+const ONDA = 1500, onda = r => { const g = T.def.gigante; return !g || r.clock < g.per ? -1 : r.clock % g.per; };
+function treme(dt) {
+  const r = race, g = T.def.gigante, q = onda(r); if (q < 0) return; const me = r.cars.find(c => c.me);
+  if (q < dt && me && !r.demo) { const d = Math.hypot(me.x - g.x, me.y - g.y), v = clamp(1.25 - d / 3200, .35, 1); shake = Math.max(shake, (g.pe ? 1.5 : .45) * v); Sound.fx('queda', v, g.pe ? .45 : .6); Sound.fx('choque', v, g.pe ? .4 : .5); }
+  if (r.count > 0) return; const a = (q - dt) * ONDA, b = q * ONDA;
+  for (const c of r.cars) { const d = Math.hypot(c.x - g.x, c.y - g.y); if (c.rem || d < a || d >= b || c.air || c.onR || c.fall > 0 || c.cut !== null || T.zone(c.prog) || T.naTorre(c.prog)) continue; c.air = true; c.vh = (g.pe ? 185 : 105) * clamp(1.2 - d / 4200, .55, 1); c.h += 1; burst(c.x, c.y, g.po || '#ffffff', 8, 150, c.h); }
+}
 function bicharada(dt) {
   const r = race, me = r.cars.find(c => c.me), ouve = (x, y, n, v, tom) => { if (me && !r.demo && Math.hypot(me.x - x, me.y - y) < 620) Sound.fx(n, v, tom); }; r.cascas = r.cascas || []; r.voos = r.voos || [];
   for (const m of r.movers) { const k = PECAS.MORDE[m.t]; if (k) for (const c of r.cars) if (Math.abs(c.h - (m.e || 0)) < 34 && Math.hypot(c.x - m.x, c.y - m.y) < m.r + RAIO * c.size + 7) atinge(c, k); }
@@ -419,7 +427,7 @@ function stepWorld(dt) {
     for (const c of r.cars) if (a.jump <= 0 && alive(c) && c.h < 15 && Math.hypot(c.x - a.x, c.y - a.y) < 30) { a.jump = .6; if (!c.big && c.rocket <= 0) { c.vx *= .75; c.vy *= .75; } }
   }
   if (!dt) return;
-  jorros(dt); bicharada(dt);
+  jorros(dt); bicharada(dt); treme(dt);
   if (r.tempo !== null && r.count <= 0 && !r.done) {
     const a = Math.ceil(r.tempo); r.tempo -= dt; r.mais = Math.max(0, r.mais - dt); const b = Math.ceil(r.tempo); if (b < a && b > 0 && b <= 10) Sound.fx('conta', b <= 5 ? 1 : .5);
     if (r.tempo <= 0) { r.tempo = 0; acabou(); }
