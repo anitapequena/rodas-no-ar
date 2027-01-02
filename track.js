@@ -125,7 +125,10 @@ function buildTrack(def) {
   }
   for (const q of def.arcos || []) for (const k of [-1, 1]) { const p = T.at(mod(q.f, 1) * L, k * (def.half + 44)); pil.push({ t: 'nada', x: p.x, y: p.y, r: 20 }); } // pés dos arcos
   T.solids = [...def.solidos, ...pil];
-  T.ramps = [...def.rampas.map(f => ({ s: f * L, len: 120, alt: def.altura || 42 })), ...(def.lombas || []).map(f => ({ s: f * L, len: 86, alt: 23, lomba: true }))];
+  T.ramps = [...def.rampas.map(f => ({ s: f * L, len: 120, alt: def.altura || 42 })), ...(def.lombas || []).map(f => ({ s: f * L, len: 86, alt: 23, lomba: true })),
+    // saltos grandes: uma subida comprida que acaba de repente; imp é o empurrão no fim. atras conta a partir da meta
+    ...(def.saltos || []).map(q => ({ s: q.atras ? L - q.atras : q.f * L, len: q.len, alt: q.alt, imp: q.imp || 0, grande: true }))];
+  T.subida = prog => { const s = mod(prog, L), q = T.ramps.find(o => o.grande && s >= o.s && s <= o.s + o.len); return q ? (s - q.s) / q.len * q.alt : 0; };
   // tapetes: troços que empurram o carro para a frente (v > 0) ou para trás; lane e larg dizem que parte da pista ocupam
   T.tapetes = (def.tapetes || []).map(t => ({ ...t, s: t.f * L }));
   T.tapete = (prog, lane) => T.tapetes.find(t => mod(prog - t.s, L) < t.len && Math.abs(lane - t.lane) < t.larg / 2);

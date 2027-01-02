@@ -137,7 +137,8 @@ const Multi = (() => {
       else { const d = a[1] + lag - race.clock; if (Math.abs(d) > .3) { race.clock += d; race.t += d * (race.count > 0 ? 0 : 1); } else { race.clock += d * .05; } if (a[3] > 0) { if (Math.abs(a[3] - lag - race.count) > .1) race.count = Math.max(.01, a[3] - lag); } else race.t += (a[2] + lag - race.t) * .05; l.forEach(e => posicao(e, lag)); }
       return; }
     if (k === 'adeus') return caiu(L);
-    if (mestre() && (k === 'volta' || k === 'fim')) { const c = carro(a[0]); if (!c || c.dono !== L.id) return; manda(m, L); }
+    if (mestre() && (k === 'volta' || k === 'fim' || k === 'graca')) { const c = carro(a[0]); if (!c || c.dono !== L.id) return; manda(m, L); }
+    if (k === 'graca') { const c = race && carro(a[0]); if (c && c.rem) gracinha(c); return; }
     if (k === 'volta' && race) { const c = carro(a[0]); if (c && c.rem) { respawn(c, true); c.rumo = null; c.marca = race.clock; } return; }
     if (k === 'fim' && race) { const c = carro(a[0]); if (c && !c.end && Number.isFinite(a[1])) { c.end = a[1]; if (c.me) finish(); else if (screen === 'resultado') M.resultados(); } return; }
     if (mestre()) {

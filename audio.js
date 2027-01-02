@@ -37,10 +37,10 @@ const Sound = (() => {
   return {
     init, on, apply, music, need, more() { need('menu'); FX.forEach(need); },
     rate(v) { rate = v; if (playing) playing.s.playbackRate.setTargetAtTime(v, ac.currentTime, .2); },
-    fx(n, vol = 1) {
+    fx(n, vol = 1, tom = 1) {
       if (!ac || !on.fx || !buf[n] || ac.state !== 'running') return;
       const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf[n]; g.gain.value = (VOL[n] || .5) * vol;
-      if (n === 'choque' || n === 'loica') s.playbackRate.value = .9 + Math.random() * .25;
+      if (n === 'choque' || n === 'loica') s.playbackRate.value = .9 + Math.random() * .25; if (tom !== 1) s.playbackRate.value = tom;
       s.connect(g); g.connect(fxBus); s.start();
       if (n === 'vitoria' || n === 'fim') { const t = ac.currentTime; duck.gain.setTargetAtTime(.25, t, .05); duck.gain.setTargetAtTime(1, t + 2.6, .5); }
     },

@@ -30,6 +30,7 @@ const PODERES = {
   gelo: { nome: 'Cubo de gelo', faz: 'Congela quem vai em primeiro', dur: 2.2, som: 'encolhe', cor: '#aee9ff' },
   patos: { nome: 'Patinhos', faz: 'Deixa três patos atrás de ti: quem pisar, rodopia', dur: 0, som: 'azeite', cor: '#ffd23f' },
   relogio: { nome: 'Tempo extra', faz: 'Mais 5 segundos no relógio', dur: 0, som: 'despertador', cor: '#3fa9f5' },
+  confetes: { nome: 'Confetes', faz: 'Uma festa para quem vai em primeiro. Não ajuda nada!', dur: 0, som: 'volta', cor: '#ffd23f' },
   // azares: saem das mesmas caixas, nos níveis normal e avançado
   cola: { nome: 'Azar! Pastilha elástica', faz: 'Ficas colado ao chão: andas devagar', dur: 2.6, som: 'azeite', cor: '#ff6fb5' },
   pneu: { nome: 'Azar! Pneu furado', faz: 'O carro abana e anda mais devagar', dur: 3.5, som: 'queda', cor: '#5b6178' },

@@ -80,22 +80,22 @@ function burst(x, y, col, n, sp = 150, up = 0) { for (let i = 0; i < n; i++) { c
 function respawn(c, calado) {
   if (!calado && race && !c.rem) Multi.diz(['volta', qual(c)]);
   const p = T.at(c.prog);
-  Object.assign(c, { x: p.x, y: p.y, a: p.a, vx: p.tx * 120, vy: p.ty * 120, spin: 0, boost: 0, rocket: 0, glide: 0, onR: false, sx: 0, lost: 0, stuck: 0, h: p.e, base: p.e, vh: 0, air: false, ice: 0, inv: 1.8, cut: null, want: -1, fall: 0 });
+  Object.assign(c, { x: p.x, y: p.y, a: p.a, vx: p.tx * 120, vy: p.ty * 120, spin: 0, boost: 0, rocket: 0, glide: 0, voa: false, imp: 0, onR: false, sx: 0, lost: 0, stuck: 0, h: p.e, base: p.e, vh: 0, air: false, ice: 0, inv: 1.8, cut: null, want: -1, fall: 0 });
 }
 function rank() { return [...race.cars].sort((a, b) => (a.end || 1e9) - (b.end || 1e9) || b.prog - a.prog); }
 
 // Os presentes atuam logo que se apanham. Quem vai atrás recebe coisas melhores e nunca sai um que não servisse de nada.
-const SORTE = { // pesos do 1.º ao 4.º lugar; quem vai em primeiro só recebe defesas e armadilhas, nunca o foguete nem turbos
-  pimenta: [0, 3, 5, 7], bolha: [5, 2, 1, 1], azeite: [5, 2, 1, 0], fermento: [1, 2, 3, 4], ervilhas: [0, 4, 4, 2],
-  mola: [2, 3, 4, 4], iman: [0, 4, 4, 4], despertador: [0, 2, 3, 4], pocao: [0, 2, 3, 3], troca: [0, 1, 2, 2],
-  gasosa: [0, 4, 5, 5], nuvem: [0, 3, 3, 3], fantasma: [3, 2, 2, 2], berlindes: [5, 2, 1, 1], buzina: [3, 2, 2, 1], duplo: [0, 1, 2, 3],
-  tapete: [0, 3, 4, 4], gelo: [0, 2, 3, 3], patos: [4, 2, 1, 0],
+const SORTE = { // pesos do 1.º ao 4.º lugar; quem vai em primeiro recebe sobretudo confetes e armadilhas, nunca o que faz andar mais depressa
+  pimenta: [0, 3, 5, 7], bolha: [2, 2, 1, 1], azeite: [5, 2, 1, 0], fermento: [0, 2, 3, 4], ervilhas: [0, 4, 4, 2],
+  mola: [0, 3, 4, 4], iman: [0, 4, 4, 4], despertador: [0, 2, 3, 4], pocao: [0, 2, 3, 3], troca: [0, 1, 2, 2],
+  gasosa: [0, 4, 5, 5], nuvem: [0, 3, 3, 3], fantasma: [0, 2, 2, 2], berlindes: [1, 2, 1, 1], buzina: [1, 2, 2, 1], duplo: [0, 1, 2, 3],
+  tapete: [0, 3, 4, 4], gelo: [0, 2, 3, 3], patos: [4, 2, 1, 0], confetes: [7, 0, 0, 0],
 };
 const RECUPERA = ['pimenta', 'gasosa', 'iman', 'mola', 'fermento', 'duplo', 'tapete']; // saem mais quanto mais longe se vai do primeiro
 const AZARES = { cola: 3, pneu: 3, tonto: 2, tinta: 3 }; // só nos níveis normal e avançado
 function givePower(c) {
   // quem joga apanha sempre um azar de vez em quando, nunca dois seguidos
-  c.boas = (c.boas || 0) + 1; if (!c.ruim && (Math.random() < nivel().azar || (c.gente && c.boas > nivel().paciencia))) { c.boas = 0; return azar(c); } c.ruim = false;
+  c.boas = (c.boas || 0) + 1; if (!c.ruim && (Math.random() < nivel().azar * (rank()[0] === c ? 1.8 : 1) || (c.gente && c.boas > nivel().paciencia))) { c.boas = 0; return azar(c); } c.ruim = false;
   const order = rank(), pos = order.indexOf(c), front = order[pos - 1], gap = front ? front.prog - c.prog : 1e9, behind = order[pos + 1], w = {};
   for (const k in SORTE) w[k] = SORTE[k][pos];
   if (gap > 1000) w.ervilhas = 0; if (gap > 1500 || gap < 60 || (front && (front.end || !alive(front) || front.rocket > 0 || front.cut !== null)) || c.cut !== null) w.troca = 0; if (gap > 2600) w.iman = 0;
@@ -118,7 +118,7 @@ function aplicaAzar(c, k) {
   const D = PODERES[k].dur; if (k === 'cola') c.goo = D; if (k === 'pneu') c.flat = D; if (k === 'tinta') c.ink = D; if (k === 'tonto') { c.spin = .95; c.inv = Math.max(c.inv, 1.3); }
   burst(c.x, c.y, PODERES[k].cor, 14); if (c.me) { c.pw = { k, t: Math.max(3, D), max: Math.max(3, D) }; c.pega = { k, t: 1.2 }; Sound.fx(PODERES[k].som); say(PODERES[k].nome, 1.2); shake = .3; }
 }
-function maisTempo(c) { race.tempo += 5; race.mais = 1; c.got = .3; c.pega = { k: 'relogio', t: 1.2 }; Sound.fx(PODERES.relogio.som); say('+5 segundos!', 1); }
+function maisTempo(c) { race.tempo += 5; race.mais = 1; c.got = .3; c.pega = { k: 'relogio', t: 1.2 }; Sound.fx(PODERES.relogio.som); say(fala('+5 segundos!'), 1); }
 // um presente que atinge outro carro
 function magoa(o, key, t, k, txt) { if (o.shield > 0) { o.shield = 0; burst(o.x, o.y, '#9be3ff', 12); return; } o[key] = t * (o.gente ? TOMBO * .6 : 1); burst(o.x, o.y, PODERES[k].cor, 12); if (o.me) { Sound.fx('piao'); say(txt, 1); } }
 function applyPower(c, k, qualPar) {
@@ -127,6 +127,7 @@ function applyPower(c, k, qualPar) {
   const hurt = (o, key, t, txt) => { if (Multi.papel === 'convidado' && Multi.on || o === c || o.end || !alive(o) || o.rocket > 0) return; Multi.diz(['dano', qual(o), key, t, k, txt, o.shield > 0]); magoa(o, key, t, k, txt); };
   if (k === 'pimenta') { c.rocket = D; c.spin = c.slow = c.small = c.slip = 0; c.want = -1; if (c.me) shake = .35; }
   if (k === 'bolha') c.shield = D;
+  if (k === 'confetes') for (const cor of FESTA) burst(c.x, c.y, cor, 9, 300, c.h + 30);
   if (k === 'gasosa') c.fizz = D;
   if (k === 'fantasma') { c.ghost = D; c.spin = c.slip = 0; }
   if (k === 'berlindes') c.orbs = D;
@@ -136,21 +137,26 @@ function applyPower(c, k, qualPar) {
     for (const o of race.cars) { const dx = o.x - c.x, dy = o.y - c.y, d = Math.hypot(dx, dy) || 1; if (o === c || d > 320 || o.end || o.rocket > 0 || o.big > 0 || o.ghost > 0 || !alive(o)) continue; if (o.shield <= 0 && o.inv <= 0) { const f = o.gente ? 190 : 300; o.vx += dx / d * f; o.vy += dy / d * f; } if (Multi.papel !== 'convidado') hit(o, c, 'buzina'); }
     if (c.me) shake = .5;
   }
-  if (k === 'duplo') { const par = [['gasosa', 'berlindes'], ['bolha', 'gasosa'], ['fermento', 'berlindes'], ['pimenta', 'azeite'], ['fantasma', 'gasosa'], ['bolha', 'berlindes'], ['tapete', 'patos'], ['tapete', 'berlindes']][qualPar ?? Math.floor(Math.random() * 8)]; par.forEach(q => applyPower(c, q)); c.last = k; if (c.me) { c.pega = { k, t: 1.2 }; const t = Math.max(3, ...par.map(q => PODERES[q].dur)); c.pw = { k, t, max: t }; Sound.fx('duplo'); c.pw.txt = par.map(q => PODERES[q].nome.replace('!', '')).join(' e '); say(c.pw.txt + '!', 1.4); } return; }
+  if (k === 'duplo') { const par = [['gasosa', 'berlindes'], ['bolha', 'gasosa'], ['fermento', 'berlindes'], ['pimenta', 'azeite'], ['fantasma', 'gasosa'], ['bolha', 'berlindes'], ['tapete', 'patos'], ['tapete', 'berlindes']][qualPar ?? Math.floor(Math.random() * 8)]; par.forEach(q => applyPower(c, q)); c.last = k; if (c.me) { c.pega = { k, t: 1.2 }; const t = Math.max(3, ...par.map(q => PODERES[q].dur)); c.pw = { k, t, max: t }; Sound.fx('duplo'); c.pw.txt = par.map(q => PODERES[q].nome.replace('!', '')).join(fala(' e ')); say(c.pw.txt + '!', 1.4); } return; }
   if (k === 'fermento') { c.big = D; c.small = 0; }
   if (k === 'iman') c.magnet = D;
   if (k === 'tapete') { c.carpet = D; c.slip = c.goo = c.flat = 0; }
   if (k === 'gelo') hurt(order[0], 'ice', D, fala('Congelaram-te!'));
-  if (k === 'patos') for (const [b, l] of [[70, -44], [95, 0], [70, 44]]) race.oils.push({ pato: true, x: c.x - cs * b - sn * l, y: c.y - sn * b + cs * l, h: c.base, a: c.a + l / 40, r: 24, t: 14, own: c, safe: .9 });
+  if (k === 'patos') for (const [b, l] of [[70, -44], [95, 0], [70, 44]]) race.oils.push({ pato: true, x: c.x - cs * b - sn * l, y: c.y - sn * b + cs * l, h: c.chao ?? c.base, a: c.a + l / 40, r: 24, t: 14, own: c, safe: .9 });
   if (k === 'mola') { c.h = Math.max(c.h, c.base) + 1; c.vh = 330; c.air = true; c.glide = 1.6; burst(c.x, c.y, PODERES[k].cor, 12); }
-  if (k === 'azeite') for (const [b, l] of [[70, -34], [100, 30]]) race.oils.push({ x: c.x - cs * b - sn * l, y: c.y - sn * b + cs * l, h: c.base, r: 36, t: 14, own: c, safe: .9 });
-  if (k === 'ervilhas') for (const d of [-26, 0, 26]) race.peas.push({ prog: c.prog + 40, lane: clamp(T.project(c.x, c.y, c.prog).lane + d, -80, 80), v: Math.hypot(c.vx, c.vy) + 340, x: c.x + cs * 40, y: c.y + sn * 40, h: c.base, t: 2.6, own: c });
+  if (k === 'azeite') for (const [b, l] of [[70, -34], [100, 30]]) race.oils.push({ x: c.x - cs * b - sn * l, y: c.y - sn * b + cs * l, h: c.chao ?? c.base, r: 36, t: 14, own: c, safe: .9 });
+  if (k === 'ervilhas') for (const d of [-26, 0, 26]) race.peas.push({ prog: c.prog + 40, lane: clamp(T.project(c.x, c.y, c.prog).lane + d, -80, 80), v: Math.hypot(c.vx, c.vy) + 340, x: c.x + cs * 40, y: c.y + sn * 40, h: c.chao ?? c.base, t: 2.6, own: c });
   if (k === 'despertador') for (const o of race.cars) hurt(o, 'slow', D, fala('Ficaste em câmara lenta!'));
   if (k === 'pocao') order.slice(0, pos).forEach(o => hurt(o, 'small', D, fala('Encolheram-te!')));
   if (k === 'troca') { const o = race.cars[qualPar] || order[pos - 1]; if (o) { burst(o.x, o.y, PODERES[k].cor, 14); for (const q of ['x', 'y', 'a', 'vx', 'vy', 'prog', 'cut', 'h', 'vh', 'air', 'base', 'onR']) [c[q], o[q]] = [o[q], c[q]]; c.rumo = o.rumo = null; c.marca = o.marca = race.clock; c.inv = o.inv = .8; burst(o.x, o.y, PODERES[k].cor, 14); if (o.me) say(fala('Trocaram de lugar contigo!'), 1); } }
   if (c.me) { c.pw = { k, t: Math.max(3, D), max: Math.max(3, D) }; Sound.fx(PODERES[k].som); say(PODERES[k].nome, 1); }
 }
 
+// Dois toques no lado do joystick: a personagem faz uma palhaçada (gracas.js). Só se vê e ouve; a corrida fica igual.
+function gracinha(c) {
+  const g = GRACAS[c.ch.id]; if (!g || c.graca > 0 || !alive(c)) return; c.graca = GRACAS.dura; if (c.gente && !c.rem) Multi.diz(['graca', qual(c)]);
+  const me = race.cars.find(o => o.me), d = me ? Math.hypot(me.x - c.x, me.y - c.y) : 1e9; if (d < 600) Sound.fx(g.som[0], c.me ? 1 : .5, g.som[1]);
+}
 function surface(c) {
   let sp = FORA, grip = 8, road = false;
   const m = T.project(c.x, c.y, c.prog);
@@ -249,6 +255,7 @@ function drive(c, dt) {
 }
 function stepCar(c, dt) {
   if (!input.on) c.aimOn = false;
+  if (c.graca > 0) c.graca = Math.max(0, c.graca - dt); else if (!race.demo && !c.gente && race.count <= 0 && !c.end && Math.random() < dt / 24) gracinha(c);
   for (const k of ['spin', 'boost', 'shield', 'big', 'inv', 'slip', 'bump', 'rocket', 'slow', 'small', 'magnet', 'fizz', 'rain', 'ghost', 'orbs', 'got', 'glide', 'ice', 'goo', 'flat', 'ink', 'carpet']) if (c[k] > 0) c[k] = Math.max(0, c[k] - dt);
   if (c.pw && (c.pw.t -= dt) <= 0) c.pw = null; if (c.pega && (c.pega.t -= dt) <= 0) c.pega = null;
   c.size += ((c.big > 0 ? 1.65 : c.small > 0 ? .6 : 1) - c.size) * Math.min(1, dt * 9);
@@ -268,15 +275,15 @@ function stepCar(c, dt) {
   // altura: pontes, rampas, trampolins e voo
   const sm = ((c.prog % T.L) + T.L) % T.L, livro = c.cut !== null && T.cuts[c.cut].salto, lp = livro && cutPos(T.cuts[c.cut], c.x, c.y), rp = T.ramps.find(q => sm > q.s && sm < q.s + q.len), base = c.cut === null && Math.abs(s.lane) < T.half + 40 ? T.elev(sm) : 0;
   const onL = !!livro && lp.d > livro.d && lp.d < livro.d + livro.len && Math.abs(lp.lane) < T.cuts[c.cut].half + 14, onP = !!rp && c.cut === null && Math.abs(s.lane) < T.half, onR = onL || onP, rampa = onL ? livro : rp, floor = base + (onL ? (lp.d - livro.d) / livro.len * livro.alt : onP ? (sm - rp.s) / rp.len * rp.alt : 0); c.base = base;
-  const land = () => { c.h = floor; c.air = false; c.vh = 0; c.glide = 0; if (c.me) { Sound.fx('aterra'); shake = .25; } burst(c.x, c.y, '#e8d3a8', 8, 110); };
+  const land = () => { c.h = floor; c.air = false; c.vh = 0; c.glide = 0; c.voa = false; if (c.me) { Sound.fx('aterra'); shake = .25; } burst(c.x, c.y, '#e8d3a8', 8, 110); };
   if (!c.air) {
     const p = T.at(sm), go = onL || livro ? c.vx * T.cuts[c.cut].ux + c.vy * T.cuts[c.cut].uy : c.vx * p.tx + c.vy * p.ty;
     if (onR) { c.h = floor; c.pitch = Math.atan2(rampa.alt, rampa.len) * (go < 0 ? -1 : 1); c.vh = Math.max(0, go) * rampa.alt / rampa.len; }
-    else if (c.onR && c.h - floor > 20) { c.air = true; c.vh += 85; if (c.me) Sound.fx('salto'); }
+    else if (c.onR && c.h - floor > 20) { c.air = true; c.vh += 85; if (c.imp) { c.vh = Math.max(c.vh, c.imp); c.glide = 2; c.voa = true; if (c.me) { shake = .3; Sound.fx('foguete', .6); } burst(c.x, c.y, '#fff3c4', 12, 220, c.h); } if (c.me) Sound.fx('salto'); }
     else { c.h = floor; c.vh = 0; c.pitch = base > 0 ? Math.atan((T.elev(sm + 20) - T.elev(sm - 20)) / 40) * Math.cos(c.a - p.a) : 0; }
     if (!c.air) for (const q of T.springs) if (Math.hypot(q.x - c.x, q.y - c.y) < q.r + 8 && go > 60) { c.air = true; c.vh = 270; c.glide = 1.3; if (c.me) Sound.fx('salto'); burst(c.x, c.y, '#fff', 8); }
   }
-  c.onR = onR && !c.air;
+  c.onR = onR && !c.air; c.imp = onP && rp.grande ? rp.imp : 0; c.chao = c.air ? base : floor;
   // tapetes rolantes, setas de turbo e correntes de água
   const tp = c.cut === null && !c.air && s.dist < T.half && T.tapetes.length ? T.tapete(sm, s.lane) : null, subida = base > 0 && !c.air ? (T.elev(sm + 20) - T.elev(sm - 20)) / 40 : 0;
   if (tp) { const p = T.at(sm); c.x += p.tx * tp.v * .55 * dt; c.y += p.ty * tp.v * .55 * dt; if (tp.v > 0) { sp *= 1 + tp.v / 520; if (c.me && !c.tap) Sound.fx('salto', .5); if (tp.pele === 'turbo' && !(race.tick % 3)) race.parts.push({ up: c.h + 5, x: c.x - p.tx * 30, y: c.y - p.ty * 30, vx: -p.tx * 90, vy: -p.ty * 90, r: 5, col: '#ffe14d', t: .3 }); } else sp *= 1 + tp.v / 900; } c.tap = !!tp && tp.v > 0;
@@ -299,14 +306,17 @@ function stepCar(c, dt) {
     c.vx = cs * f - sn * l; c.vy = sn * f + cs * l;
     if (c.slide > 75 && !(race.tick % 2)) { for (const k of [-1, 1]) race.skids.push([c.x - cs * 17 - sn * 13 * k, c.y - sn * 17 + cs * 13 * k, Math.atan2(c.vy, c.vx), 5, c.h]); }
     if (!s.road && f > 120 && Math.random() < .3) race.parts.push({ x: c.x - cs * 20, y: c.y - sn * 20, vx: -cs * 60 + Math.random() * 60 - 30, vy: -sn * 60 + Math.random() * 60 - 30, r: 3.5, col: '#e8d3a8', t: .4 });
+    if (T.def.brilhos && f > 90 && !(race.tick % (c.me ? 4 : 9))) race.parts.push({ up: c.h + 8 + Math.random() * 26, x: c.x - cs * 32 + Math.random() * 44 - 22, y: c.y - sn * 32 + Math.random() * 44 - 22, vx: Math.random() * 40 - 20, vy: Math.random() * 40 - 20, r: 1 + Math.random() * 1.5, col: ['#ffffff', '#ffe27a', '#ff9ae8', '#8ae8ff', '#c8a0ff'][Math.floor(Math.random() * 5)], t: .7 });
     if (c.rocket > 0) for (let i = 0; i < 2; i++) race.parts.push({ up: c.h + 6, x: c.x - cs * 34, y: c.y - sn * 34, vx: -cs * 160 + Math.random() * 50 - 25, vy: -sn * 160 + Math.random() * 50 - 25, r: 6 + Math.random() * 9, col: ['#ff7a1a', '#ffd23f', '#ff3b1a', '#fff3c4'][Math.floor(Math.random() * 4)], t: atras() ? .2 : .35 });
     if (c.fizz > 0) race.parts.push({ up: c.h + 6, x: c.x - cs * 30, y: c.y - sn * 30, vx: -cs * 120 + Math.random() * 80 - 40, vy: -sn * 120 + Math.random() * 80 - 40, r: 4 + Math.random() * 7, col: ['#ffffff', '#ffb0d0', '#ff7fb0'][race.tick % 3], t: atras() ? .25 : .45 });
     for (const [k, col] of [['slow', '#8fd3ff'], ['small', '#b06cf0'], ['magnet', '#ff5a6a'], ['ghost', '#e6ecff'], ['goo', '#ff6fb5'], ['carpet', '#ffd23f']]) if (c[k] > 0 && !(race.tick % 5)) race.parts.push({ up: c.h + 30, x: c.x + Math.random() * 40 - 20, y: c.y + Math.random() * 40 - 20, vx: 0, vy: 0, r: 4, col, t: .6 });
   }
+  if (c.voa && c.ice <= 0) { const v = Math.hypot(c.vx, c.vy); if (v > 1 && v < 420) { c.vx *= 420 / v; c.vy *= 420 / v; } } // nos saltos grandes voa-se sempre o suficiente para chegar ao outro lado
   c.x += c.vx * dt; c.y += c.vy * dt;
+  if (rp && rp.grande && !onP && !c.air && c.cut === null && s.dist < T.half + 34) { const p = T.at(sm), e = Math.sign(s.lane), o = T.half + 34 - s.dist; c.x -= p.ty * e * o; c.y += p.tx * e * o; }
   // guardas: das pontes ninguém cai
-  const d0 = T.def; if (c.cut === null && c.fall <= 0 && (c.h - base < 45 || T.zone(sm) || d0.guardas || T.castelo && T.dentro(sm))) {
-    const zona = T.zone(sm), presa = base > 10 || !!zona || !!T.castelo && T.dentro(sm), q = presa || d0.guardas ? T.half - 22 : 1e9;
+  const d0 = T.def; if (c.cut === null && c.fall <= 0 && (c.h - base < 45 || T.zone(sm) || d0.guardas || onP && rp.grande || T.castelo && T.dentro(sm))) {
+    const zona = T.zone(sm), presa = base > 10 || onP && rp.grande || !!zona || !!T.castelo && T.dentro(sm), q = presa || d0.guardas ? T.half - 22 : 1e9;
     if (q < 1e9) { const m = T.project(c.x, c.y, c.prog); const porta = !presa && T.cuts.some(k => { const d = sm - k.sIn; return d > -280 && d < 280 && m.lane * Math.sign(angDiff(Math.atan2(k.uy, k.ux), T.at(k.sIn).a)) > 0; }); if (!porta && Math.abs(m.lane) > q && m.dist < T.half + 130) { const p = T.at(m.prog), e = Math.sign(m.lane), o = Math.abs(m.lane) - q, k = 1; c.x += p.ty * e * o * k; c.y -= p.tx * e * o * k; const l = (-c.vx * p.ty + c.vy * p.tx) * e; if (l > 0) { c.vx += p.ty * e * l * k; c.vy -= p.tx * e * l * k; } } }
   }
 
@@ -403,7 +413,7 @@ function stepWorld(dt) {
     p.t -= dt; p.prog += p.v * dt; let best = null, bd = 420;
     for (const c of r.cars) { if (c === p.own || !alive(c) || c.end) continue; if (Math.abs(c.h - p.h) < 40 && Math.hypot(c.x - p.x, c.y - p.y) < RAIO * c.size + 12) { if (segue) continue; hit(c, p.own, 'ervilhas'); p.t = 0; burst(p.x, p.y, '#8edb4d', 6); } const d = c.prog - p.prog; if (c.cut === null && d > -20 && d < bd) { best = c; bd = d; } }
     if (best) p.lane += clamp(T.project(best.x, best.y, best.prog, 60, 60).lane - p.lane, -260 * dt, 260 * dt);
-    const q = T.at(p.prog, p.lane); p.x = q.x; p.y = q.y; p.h = q.e;
+    const q = T.at(p.prog, p.lane); p.x = q.x; p.y = q.y; p.h = q.e + T.subida(p.prog);
   }
   for (const p of r.parts) { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .95; p.vy *= .95; }
   for (const s of r.skids) s[3] -= dt;
@@ -580,6 +590,7 @@ function modos() {
 function presentes() {
   const w = $('preLista'); w.textContent = ''; for (const [t, n, ks] of [
     ['Ajudam-te', '', ['pimenta', 'gasosa', 'iman', 'mola', 'fermento', 'bolha', 'fantasma', 'tapete', 'troca', 'duplo']],
+    ['Só para quem vai em primeiro', 'Quem vai à frente recebe coisas mais fracas, para os outros o poderem apanhar.', ['confetes']],
     ['Atrapalham os outros', '', ['patos', 'azeite', 'ervilhas', 'berlindes', 'buzina', 'despertador', 'pocao', 'nuvem', 'gelo']],
     ['Azares', 'Só nos níveis normal e avançado. A bolha protege-te.', Object.keys(AZARES)],
     ['Caixas azuis', 'Só no nível avançado, que é contra o relógio.', ['relogio']]]) {
@@ -618,7 +629,7 @@ function cups(meio) {
 
 /* ---------- controlos ---------- */
 const pad = $('comandos'), stick = $('stick'), knob = $('knob'), REACH = 56;
-let joy = null; const pedals = new Set();
+let joy = null, toque = null, toqueT = 0; const pedals = new Set();
 function sync() { $('pedal').classList.toggle('on', input.gas || input.kg); stick.classList.toggle('on', input.on); }
 function restStick() { joy = null; input.on = false; stick.style.transform = knob.style.transform = ''; }
 function releaseAll() { pedals.clear(); input.gas = input.kl = input.kr = input.kg = input.kb = false; restStick(); sync(); }
@@ -633,12 +644,12 @@ pad.addEventListener('pointerdown', e => {
   e.preventDefault(); Sound.init(); if (e.button > 0) return;
   if (e.target.closest('#btPausa')) { pause(); return; }
   try { pad.setPointerCapture(e.pointerId); } catch {}
-  if (stickSide(e.clientX)) { if (joy) return; restStick(); const b = stick.getBoundingClientRect(); joy = { id: e.pointerId, x: e.clientX, y: e.clientY, home: { x: b.x + b.width / 2, y: b.y + b.height / 2 } }; moveStick(e); }
+  if (stickSide(e.clientX)) { if (joy) return; const n = performance.now(); if (n - toqueT < 330 && race) { toqueT = 0; toque = null; gracinha(race.cars.find(c => c.me)); } else toque = { t: n, x: e.clientX, y: e.clientY }; restStick(); const b = stick.getBoundingClientRect(); joy = { id: e.pointerId, x: e.clientX, y: e.clientY, home: { x: b.x + b.width / 2, y: b.y + b.height / 2 } }; moveStick(e); }
   else { pedals.add(e.pointerId); input.gas = true; }
   sync();
 });
-pad.addEventListener('pointermove', e => { if (joy && joy.id === e.pointerId) { moveStick(e); sync(); } });
-for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(n, e => { if (joy && joy.id === e.pointerId) restStick(); if (pedals.delete(e.pointerId)) input.gas = pedals.size > 0; sync(); });
+pad.addEventListener('pointermove', e => { if (joy && joy.id === e.pointerId) { if (toque && Math.hypot(e.clientX - toque.x, e.clientY - toque.y) > 16) toque = null; moveStick(e); sync(); } });
+for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(n, e => { if (joy && joy.id === e.pointerId) { if (toque && n === 'pointerup' && performance.now() - toque.t < 240) toqueT = performance.now(); toque = null; restStick(); } if (pedals.delete(e.pointerId)) input.gas = pedals.size > 0; sync(); });
 $('btPausa').addEventListener('click', e => { if (e.detail === 0) pause(); });
 // A correr, nenhum toque pode chegar à página: nem arrastar, nem ampliar com dois dedos, nem toque duplo.
 // Fora da corrida deixa-se deslizar os menus com um dedo, mas nunca ampliar.
@@ -650,7 +661,7 @@ addEventListener('keydown', e => {
   if (screen === 'pausa' && e.code === 'Escape') return resume();
   if (screen !== 'corrida') return;
   if (keys[e.code]) { input[keys[e.code]] = true; sync(); e.preventDefault(); }
-  if (e.code === 'Space') e.preventDefault();
+  if (e.code === 'Space') { e.preventDefault(); if (!e.repeat && race) gracinha(race.cars.find(c => c.me)); }
   if (e.code === 'Escape' || e.code === 'KeyP') pause();
 });
 addEventListener('keyup', e => { if (keys[e.code]) { input[keys[e.code]] = false; sync(); } if (e.code === 'Space' && screen === 'corrida') e.preventDefault(); });
