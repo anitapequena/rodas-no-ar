@@ -52,7 +52,7 @@ function newRace(demo) {
   if (multi) Multi.nova(race);
   stepWorld(0);
 }
-const FESTA = ['#ffc531', '#e8301c', '#2fa03c', '#0f86d6', '#ff6fb5'], RITMO = 300;
+const FESTA = ['#ffc531', '#e8301c', '#2fa03c', '#0f86d6', '#ff6fb5'], PRESSA = 1.15, RITMO = 300 * PRESSA; // PRESSA: o relógio dos carros anda mais depressa do que o do mundo; assim aceleram todos por igual e as curvas e os saltos ficam iguais
 const alive = c => c.fall <= 0;
 // Conta quem apanhou quem: [o que se diz do outro, o que te apanhou a ti, se foi a tua própria armadilha]
 const PARTIDA = {
@@ -255,13 +255,15 @@ function drive(c, dt) {
   if (help && Math.abs(gap) < .6 + help * .9) d += gap * help * .85;
   return { ...out, steer: clamp(d * 2.1, -1, 1), sharp: Math.abs(d) };
 }
-function stepCar(c, dt) {
+function stepCar(c, real) {
+  let dt = real;
   if (!input.on) c.aimOn = false;
   if (c.graca > 0) c.graca = Math.max(0, c.graca - dt); else if (!race.demo && !c.gente && race.count <= 0 && !c.end && Math.random() < dt / 24) gracinha(c);
-  for (const k of ['spin', 'boost', 'shield', 'big', 'inv', 'slip', 'bump', 'rocket', 'slow', 'small', 'magnet', 'fizz', 'rain', 'ghost', 'orbs', 'got', 'glide', 'ice', 'goo', 'flat', 'ink', 'carpet']) if (c[k] > 0) c[k] = Math.max(0, c[k] - dt);
+  for (const k of ['spin', 'boost', 'shield', 'big', 'inv', 'slip', 'bump', 'rocket', 'slow', 'small', 'magnet', 'fizz', 'rain', 'ghost', 'orbs', 'got', 'ice', 'goo', 'flat', 'ink', 'carpet']) if (c[k] > 0) c[k] = Math.max(0, c[k] - dt);
   if (c.pw && (c.pw.t -= dt) <= 0) c.pw = null; if (c.pega && (c.pega.t -= dt) <= 0) c.pega = null;
   c.size += ((c.big > 0 ? 1.65 : c.small > 0 ? .6 : 1) - c.size) * Math.min(1, dt * 9);
   if (c.rem) return race.count > 0 ? undefined : Multi.anda(c, dt); // vem de outro aparelho
+  dt = real * PRESSA; if (c.glide > 0) c.glide = Math.max(0, c.glide - dt);
   if (c.fall > 0) { c.fall -= dt; c.x += c.vx * dt * .5; c.y += c.vy * dt * .5; if (c.fall <= 0) respawn(c); return; }
   if (race.count > 0) return;
   if (c.rocket > 0 && c.cut !== null) c.rocket = Math.max(c.rocket, .3); // não larga o volante a meio de um atalho
@@ -387,7 +389,7 @@ function bicharada(dt) {
     if (s.arma > 0) { // já deu sinal: agora é a sério
       if ((s.arma -= dt) > 0) return; s.esp = 3.4 + (i % 3) * .5; s.gesto = .5;
       if (k === 'rugido') { ouve(b.x, b.y, 'fantasma', 1, .5); for (let j = 0; j < 22; j++) { const a = j / 22 * TAU; r.parts.push({ up: b.e + 26, x: b.x, y: b.y, vx: Math.cos(a) * 480, vy: Math.sin(a) * 480, r: 7, col: j % 2 ? '#ffd27a' : '#fff3d0', t: .55 }); } for (const c of r.cars) if (Math.hypot(c.x - b.x, c.y - b.y) < 270 && Math.abs(c.h - b.e) < 90) atinge(c, k); return; }
-      const c = r.cars[s.alvo]; if (!c) return; const V = k === 'banho' ? .5 : .8, p = T.at(c.prog + Math.hypot(c.vx, c.vy) * V * .92, clamp(T.project(c.x, c.y, c.prog).lane + Math.sin(r.tick) * 26, -72, 72));
+      const c = r.cars[s.alvo]; if (!c) return; const V = k === 'banho' ? .5 : .8, p = T.at(c.prog + Math.hypot(c.vx, c.vy) * PRESSA * V * .92, clamp(T.project(c.x, c.y, c.prog).lane + Math.sin(r.tick) * 26, -72, 72));
       r.voos.push({ k, x0: b.x, y0: b.y, h0: b.e + 62, x1: p.x, y1: p.y, h1: p.e + T.subida(c.prog), t: 0, V }); ouve(b.x, b.y, k === 'banho' ? 'azeite' : 'salto', .8); return;
     }
     if ((s.esp -= dt) > 0) return; let bd = longe, alvo = -1; r.cars.forEach((c, j) => { const d = Math.hypot(c.x - b.x, c.y - b.y), f = (b.x - c.x) * Math.cos(c.a) + (b.y - c.y) * Math.sin(c.a); if (alive(c) && !c.end && !c.air && Math.abs(c.h - b.e) < 90 && d < bd && (k === 'rugido' || f > -60)) { bd = d; alvo = j; } });

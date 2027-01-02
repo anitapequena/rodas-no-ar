@@ -85,13 +85,13 @@ const Multi = (() => {
   function vale(e) { return Array.isArray(e) && e.length === 19 && e.every((v, i) => i === 13 && v === null || Number.isFinite(v)) && carro(e[0]) && (e[13] === null || T.cuts[e[13]]); }
   const veste = (c, e) => { c.h = e[6]; c.base = e[7]; c.air = !!(e[12] & 1); c.gas = !!(e[12] & 2); c.cut = e[13]; c.fall = e[14]; };
   function posicao(e, lag) {
-    const c = carro(e[0]); if (!c || !c.rem) return; const p = { x: e[1] + e[4] * lag, y: e[2] + e[5] * lag, a: e[3], vx: e[4], vy: e[5], h: e[6], base: e[7], prog: e[8] + Math.hypot(e[4], e[5]) * lag, steer: e[9], slide: e[10], pitch: e[11], t: 0 }; c.rumo = p; c.air = !!(e[12] & 1); c.gas = !!(e[12] & 2); c.cut = e[13]; c.fall = e[14];
+    const c = carro(e[0]); if (!c || !c.rem) return; lag *= PRESSA; const p = { x: e[1] + e[4] * lag, y: e[2] + e[5] * lag, a: e[3], vx: e[4], vy: e[5], h: e[6], base: e[7], prog: e[8] + Math.hypot(e[4], e[5]) * lag, steer: e[9], slide: e[10], pitch: e[11], t: 0 }; c.rumo = p; c.air = !!(e[12] & 1); c.gas = !!(e[12] & 2); c.cut = e[13]; c.fall = e[14];
     if (!(c.marca > race.clock - .45)) { c.rocket = e[15]; c.spin = e[16]; c.ice = e[17]; c.inv = e[18]; } // logo a seguir a um acontecimento, vale o acontecimento
   }
   // carro de outro aparelho: continua em frente até chegar notícia e acerta-se devagar, para não dar saltos
   M.anda = (c, dt) => {
-    const p = c.rumo; if (!p) return; p.t += dt; const k = 1 - Math.exp(-dt * 13), v = p.t > .4 ? Math.exp(-dt * 4) : 1; p.vx *= v; p.vy *= v; const t = T.at(p.prog); p.x += p.vx * dt; p.y += p.vy * dt; if (c.cut === null) p.prog += (p.vx * t.tx + p.vy * t.ty) * dt; c.vx = p.vx; c.vy = p.vy;
-    if (Math.hypot(p.x - c.x, p.y - c.y) > 260) { c.x = p.x; c.y = p.y; c.a = p.a; c.h = p.h; c.prog = p.prog; } else { c.x += c.vx * dt; c.y += c.vy * dt; c.x += (p.x - c.x) * k; c.y += (p.y - c.y) * k; c.a += angDiff(p.a, c.a) * k; c.h += (p.h - c.h) * (1 - Math.exp(-dt * 22)); c.prog += (p.prog - c.prog) * k; }
+    const p = c.rumo; if (!p) return; p.t += dt; const k = 1 - Math.exp(-dt * 13), v = p.t > .4 ? Math.exp(-dt * 4) : 1; p.vx *= v; p.vy *= v; const t = T.at(p.prog); const an = dt * PRESSA; p.x += p.vx * an; p.y += p.vy * an; if (c.cut === null) p.prog += (p.vx * t.tx + p.vy * t.ty) * an; c.vx = p.vx; c.vy = p.vy;
+    if (Math.hypot(p.x - c.x, p.y - c.y) > 260) { c.x = p.x; c.y = p.y; c.a = p.a; c.h = p.h; c.prog = p.prog; } else { c.x += c.vx * an; c.y += c.vy * an; c.x += (p.x - c.x) * k; c.y += (p.y - c.y) * k; c.a += angDiff(p.a, c.a) * k; c.h += (p.h - c.h) * (1 - Math.exp(-dt * 22)); c.prog += (p.prog - c.prog) * k; }
     c.base = p.base; c.steer += (p.steer - c.steer) * k; c.slide = p.slide; c.pitch = p.pitch; c.lap = Math.max(c.lap, Math.floor(p.prog / T.L));
     if (c.rocket > 0) race.parts.push({ up: c.h + 6, x: c.x - Math.cos(c.a) * 34, y: c.y - Math.sin(c.a) * 34, vx: -Math.cos(c.a) * 160, vy: -Math.sin(c.a) * 160, r: 6 + Math.random() * 9, col: ['#ff7a1a', '#ffd23f', '#ff3b1a'][Math.floor(Math.random() * 3)], t: .2 });
   };
