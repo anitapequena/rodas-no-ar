@@ -275,7 +275,7 @@ function stepCar(c, real) {
   if (c.rocket > 0) { sp = 1; grip = 16; }
   if (c.boost > 0 || c.big > 0 || c.magnet > 0 || c.fizz > 0) sp = Math.max(sp, .88);
   if (c.ghost > 0 || c.carpet > 0) sp = Math.max(sp, 1);
-  for (const p of T.pocas) if (!c.big && c.rocket <= 0 && c.ghost <= 0 && c.carpet <= 0 && !c.air && Math.hypot(p.x - c.x, p.y - c.y) < p.r + 6) ESCORREGA[p.t] ? c.slip = .35 : sp = Math.min(sp, .5);
+  for (const p of T.pocas) if (!c.big && c.rocket <= 0 && c.ghost <= 0 && c.carpet <= 0 && !c.air && Math.hypot(p.x - c.x, p.y - c.y) < p.r + 6) { if (T.def.festa && Math.random() < .3) burst(c.x, c.y, FESTA[Math.random() * 5 | 0], 5, 170, 12); ESCORREGA[p.t] ? c.slip = .35 : sp = Math.min(sp, .5); }
   // altura: pontes, rampas, trampolins e voo
   const sm = ((c.prog % T.L) + T.L) % T.L, livro = c.cut !== null && T.cuts[c.cut].salto, lp = livro && cutPos(T.cuts[c.cut], c.x, c.y), rp = T.ramps.find(q => sm > q.s && sm < q.s + q.len), base = c.cut === null && Math.abs(s.lane) < T.half + 40 ? T.elev(sm) : 0;
   const onL = !!livro && lp.d > livro.d && lp.d < livro.d + livro.len && Math.abs(lp.lane) < T.cuts[c.cut].half + 14, onP = !!rp && c.cut === null && Math.abs(s.lane) < T.half, onR = onL || onP, rampa = onL ? livro : rp, floor = base + (onL ? (lp.d - livro.d) / livro.len * livro.alt : onP ? (sm - rp.s) / rp.len * rp.alt : 0); c.base = base;
